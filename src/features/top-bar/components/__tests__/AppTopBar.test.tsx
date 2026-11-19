@@ -20,17 +20,21 @@ vi.mock('../../../run-process/components/RunProcessDialog', () => ({
     RunProcessDialog: () => null,
 }));
 
+vi.mock('../WebSocketStatusActions', () => ({
+    WebSocketStatusActions: () => <div>websocket-status-actions</div>,
+}));
+
 const theme = getAppTheme(LIGHT_THEME);
 
-function renderAppTopBar(
-    userProfile: AppTopBarProps['userProfile'] = {
-        sub: 'test-user',
-        iss: 'test-issuer',
-        aud: 'test-audience',
-        exp: 0,
-        iat: 0,
-    }
-) {
+const defaultUserProfile: AppTopBarProps['userProfile'] = {
+    sub: 'test-user',
+    iss: 'test-issuer',
+    aud: 'test-audience',
+    exp: 0,
+    iat: 0,
+};
+
+function renderAppTopBar({ userProfile = defaultUserProfile }: Partial<AppTopBarProps> = {}) {
     return render(
         <IntlProvider locale="en" messages={appMessages.en}>
             <MemoryRouter>
@@ -62,8 +66,14 @@ describe('AppTopBar', () => {
     });
 
     it('does not render a toolbar when no user is authenticated', () => {
-        const { container } = renderAppTopBar(null);
+        const { container } = renderAppTopBar({ userProfile: null });
 
         expect(container.querySelector('.MuiToolbar-root')).toBeNull();
+    });
+
+    it('renders websocket status actions inside the toolbar', () => {
+        renderAppTopBar();
+
+        expect(screen.getByText('websocket-status-actions')).toBeInTheDocument();
     });
 });
