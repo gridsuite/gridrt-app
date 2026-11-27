@@ -7,15 +7,16 @@
 
 import {
     BASE_MODIFICATION_TABLE_COLUMNS,
-    ComposedModificationMetadata,
+    getEditableModificationDialogs,
+    ModificationDialog,
     NameCellRenderer,
     NameHeaderRenderer,
     NetworkModificationMetadata,
     NetworkModificationsTable,
 } from '@gridsuite/commons-ui';
 import { Box, Button, List, ListItemButton, ListItemText, Stack } from '@mui/material';
-import { useEffect, useState } from 'react';
-import { FormattedMessage } from 'react-intl';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import {
     useLazyGetConfigurationModificationsQuery,
     type ModificationTargetStep,
@@ -58,19 +59,15 @@ const columnsDefinition = [
     },
 ];
 
-const nonEditableModificationTypes = new Set(['COMPOSITE_MODIFICATION']);
-const isEditableModification = (m: NetworkModificationMetadata) => {
-    if (!m) {
-        return false;
-    }
-    return !nonEditableModificationTypes.has(m.type);
-};
-
 export default function ModificationsConfiguration() {
+    const intl = useIntl();
     const [selectedTargetStep, setSelectedTargetStep] = useState<ModificationTargetStep>(
         modificationConfigurations[0].id
     );
     const [loadModifications, { currentData, isFetching, isError }] = useLazyGetConfigurationModificationsQuery();
+    const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
+
+    const editableModificationDialogs = useMemo(() => getEditableModificationDialogs(intl), [intl]);
 
     useEffect(() => {
         loadModifications({ targetStep: modificationConfigurations[0].id });
@@ -81,15 +78,19 @@ export default function ModificationsConfiguration() {
         await loadModifications({ targetStep });
     };
 
-    const handleCellClick = (modification: ComposedModificationMetadata) => {
-        if (isEditableModification(modification)) {
-            console.log('Clicked modification:', modification);
-        }
-    };
+    const editModification = useCallback(
+        async (modification: NetworkModificationMetadata) => {
+            setSelectedModification(modification);
+        },
+        []
+    );
 
-    useEffect(() => {
-        console.log('currentData:', currentData);
-    }, [currentData]);
+    const handleModificationDialogClose = useCallback(() => {
+        setSelectedModification(undefined);
+    }, []);
+
+    const reFetchModifications = useCallback(() => {
+    }, []);
 
     return (
         <Stack direction="row" sx={{ height: '100%', width: '100%' }}>
@@ -120,9 +121,9 @@ export default function ModificationsConfiguration() {
                 </Box>
                 <NetworkModificationsTable
                     columns={columnsDefinition}
+                    handleCellClick={editModification}
                     modifications={isError ? [] : (currentData ?? [])}
                     isFetchingModifications={isFetching}
-                    handleCellClick={handleCellClick}
                     onRowDragStart={() => undefined}
                     onRowDragEnd={() => undefined}
                     onSelectedRowsChange={() => undefined}
@@ -134,6 +135,17 @@ export default function ModificationsConfiguration() {
                     modificationToEditLabel={null}
                 />
             </Stack>
+            {selectedModification && (
+                <ModificationDialog
+                    open={!!selectedModification}
+                    onClose={handleModificationDialogClose}
+                    onUpdated={reFetchModifications}
+                    modificationUuid={selectedModification.uuid}
+                    // We can force to not undefined because if there is a selectedModification it means it is editable
+                    // and then a configuration will be associated
+                    {...editableModificationDialogs.get(selectedModification.type)!}
+                />
+            )}
         </Stack>
     );
 }
