@@ -67,8 +67,14 @@ const isEditableModification = (m: NetworkModificationMetadata) => {
 };
 
 export default function ModificationsConfiguration() {
-    const [selectedTargetStep, setSelectedTargetStep] = useState<ModificationTargetStep | null>(null);
+    const [selectedTargetStep, setSelectedTargetStep] = useState<ModificationTargetStep>(
+        modificationConfigurations[0].id
+    );
     const [loadModifications, { currentData, isFetching, isError }] = useLazyGetConfigurationModificationsQuery();
+
+    useEffect(() => {
+        loadModifications({ targetStep: modificationConfigurations[0].id });
+    }, [loadModifications]);
 
     const handleSelectConfiguration = async (targetStep: ModificationTargetStep) => {
         setSelectedTargetStep(targetStep);

@@ -50,7 +50,7 @@ function renderConfiguration() {
 }
 
 describe('ModificationsConfiguration', () => {
-    it('requests the selected target step on every click and passes the returned list to the table', async () => {
+    it('loads the first target step automatically and requests the selected target step on every click', async () => {
         const user = userEvent.setup();
         const requests: { targetStep: string | null; authorization: string | null }[] = [];
         server.use(
@@ -62,12 +62,18 @@ describe('ModificationsConfiguration', () => {
         );
         renderConfiguration();
 
-        expect(requests).toHaveLength(0);
-        expect(screen.getByTestId('modifications-table')).toHaveTextContent('[]');
+        expect(screen.getAllByRole('button')[0]).toHaveClass('Mui-selected');
+        await waitFor(() =>
+            expect(screen.getByTestId('modifications-table').textContent).toBe(
+                JSON.stringify([{ uuid: targetSteps[0], messageValues: 'Returned modification' }])
+            )
+        );
+        expect(requests).toHaveLength(1);
 
         await [0, 1, 2, 3, 4, 0].reduce(async (previousClick, index) => {
             await previousClick;
             await user.click(screen.getAllByRole('button')[index]);
+            expect(screen.getAllByRole('button')[index]).toHaveClass('Mui-selected');
             await waitFor(() =>
                 expect(screen.getByTestId('modifications-table').textContent).toBe(
                     JSON.stringify([{ uuid: targetSteps[index], messageValues: 'Returned modification' }])
@@ -77,7 +83,7 @@ describe('ModificationsConfiguration', () => {
 
         await waitFor(() =>
             expect(requests).toEqual(
-                [...targetSteps, targetSteps[0]].map((targetStep) => ({
+                [targetSteps[0], ...targetSteps, targetSteps[0]].map((targetStep) => ({
                     targetStep,
                     authorization: 'Bearer test-token',
                 }))
@@ -102,7 +108,6 @@ describe('ModificationsConfiguration', () => {
         );
         const { store } = renderConfiguration();
 
-        await user.click(screen.getAllByRole('button')[0]);
         expect(screen.getByTestId('modifications-table')).toHaveAttribute('data-loading', 'true');
         await user.click(screen.getAllByRole('button')[1]);
         await waitFor(() =>
@@ -134,7 +139,6 @@ describe('ModificationsConfiguration', () => {
         );
         renderConfiguration();
 
-        await user.click(screen.getAllByRole('button')[0]);
         await waitFor(() => expect(screen.getByTestId('modifications-table')).toHaveTextContent(targetSteps[0]));
         await user.click(screen.getAllByRole('button')[1]);
         await waitFor(() =>
