@@ -41,9 +41,11 @@ type CreateModificationHandler = NonNullable<ComponentProps<typeof ModificationD
 export default function ModificationsConfigurationContent({
     modifications,
     isFetching,
+    currentTargetStep,
 }: Readonly<{
     modifications: NetworkModificationMetadata[];
     isFetching: boolean;
+    currentTargetStep: ModificationTargetStep;
 }>) {
     const intl = useIntl();
     const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
@@ -67,9 +69,9 @@ export default function ModificationsConfigurationContent({
 
     const handleCreateModification = useCallback<CreateModificationHandler>(
         async (dto: CreateModificationApiArg['body']) => {
-            await createModification({ targetStep: ModificationTargetStep.LOADFLOW_MODIFICATIONS, body: dto }).unwrap();
+            await createModification({ targetStep: currentTargetStep, body: dto }).unwrap();
         },
-        [createModification]
+        [createModification, currentTargetStep]
     );
 
     const modificationMenuSelected = (id: ModificationType) => {

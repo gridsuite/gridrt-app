@@ -65,6 +65,7 @@ export default function ModificationsConfiguration() {
             <ModificationsConfigurationContent
                 modifications={isError ? [] : (currentData ?? [])}
                 isFetching={isFetching}
+                currentTargetStep={selectedTargetStep}
             />
         </Stack>
     );
