@@ -6,7 +6,7 @@
  */
 
 import { Stack } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ModificationTargetStep, useLazyGetConfigurationModificationsQuery } from 'shared/api/snapshot-refiner-api';
 import ModificationsConfigurationContent from './ModificationsConfigurationContent';
 import ModificationsConfigurationSidebar from './ModificationsConfigurationSidebar';
@@ -55,6 +55,10 @@ export default function ModificationsConfiguration() {
         await loadModifications({ targetStep });
     };
 
+    const reFetchModifications = useCallback(() => {
+        loadModifications({ targetStep: selectedTargetStep }, false);
+    }, [loadModifications, selectedTargetStep]);
+
     return (
         <Stack direction="row" sx={{ height: '100%', width: '100%' }}>
             <ModificationsConfigurationSidebar
@@ -66,6 +70,7 @@ export default function ModificationsConfiguration() {
                 modifications={isError ? [] : (currentData ?? [])}
                 isFetching={isFetching}
                 currentTargetStep={selectedTargetStep}
+                reFetchModifications={reFetchModifications}
             />
         </Stack>
     );

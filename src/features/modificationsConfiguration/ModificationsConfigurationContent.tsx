@@ -42,10 +42,12 @@ export default function ModificationsConfigurationContent({
     modifications,
     isFetching,
     currentTargetStep,
+    reFetchModifications,
 }: Readonly<{
     modifications: NetworkModificationMetadata[];
     isFetching: boolean;
     currentTargetStep: ModificationTargetStep;
+    reFetchModifications: () => void;
 }>) {
     const intl = useIntl();
     const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
@@ -78,8 +80,6 @@ export default function ModificationsConfigurationContent({
         setOpenNetworkModificationsMenu(false);
         setNewModificationType(id);
     };
-
-    const reFetchModifications = useCallback(() => {}, []);
 
     const handleNewModification = useCallback(() => {
         setOpenNetworkModificationsMenu(true);
