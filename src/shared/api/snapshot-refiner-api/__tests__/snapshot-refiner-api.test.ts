@@ -10,35 +10,44 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { createTestContext } from 'test-utils/create-test-context';
 import { server } from 'test-utils/msw/server';
-import { useCreateModificationMutation } from 'shared/api/snapshot-refiner-api';
+import { ModificationTargetStep, useCreateModificationMutation } from 'shared/api/snapshot-refiner-api';
 
 describe('useCreateModificationMutation', () => {
-    it('posts the modification DTO with its target step and returns the created UUID', async () => {
-        const modificationUuid = 'd7904aaf-1c21-47cc-8e85-5f479416b3f6';
-        let receivedUrl: URL | undefined;
-        let receivedBody: unknown;
+    it.each([
+        [ModificationTargetStep.ESTIM_MODIFICATIONS, 'ESTIM_MODIFICATIONS'],
+        [ModificationTargetStep.ESTIM_FALLBACK_MODIFICATIONS, 'ESTIM_FALLBACK_MODIFICATIONS'],
+        [ModificationTargetStep.LOADFLOW_MODIFICATIONS, 'LOADFLOW_MODIFICATIONS'],
+        [ModificationTargetStep.LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS, 'LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS'],
+        [ModificationTargetStep.LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS, 'LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS'],
+    ])(
+        'posts the modification DTO for target step %s and returns the created UUID',
+        async (targetStep, expectedTargetStep) => {
+            const modificationUuid = 'd7904aaf-1c21-47cc-8e85-5f479416b3f6';
+            let receivedUrl: URL | undefined;
+            let receivedBody: unknown;
 
-        server.use(
-            http.post('*/snapshot-refiner/v1/configuration/modifications', async ({ request }) => {
-                receivedUrl = new URL(request.url);
-                receivedBody = await request.json();
-                return HttpResponse.json(modificationUuid);
-            })
-        );
+            server.use(
+                http.post('*/snapshot-refiner/v1/configuration/modifications', async ({ request }) => {
+                    receivedUrl = new URL(request.url);
+                    receivedBody = await request.json();
+                    return HttpResponse.json(modificationUuid);
+                })
+            );
 
-        const { wrapper } = createTestContext();
-        const { result } = renderHook(() => useCreateModificationMutation(), { wrapper });
-        const body = { type: 'SUBSTATION_CREATION', name: 'New substation' };
-        let response: string | undefined;
+            const { wrapper } = createTestContext();
+            const { result } = renderHook(() => useCreateModificationMutation(), { wrapper });
+            const body = { type: 'SUBSTATION_CREATION', name: 'New substation' };
+            let response: string | undefined;
 
-        await act(async () => {
-            response = await result.current[0]({ targetStep: 'ESTIM_MODIFICATIONS', body }).unwrap();
-        });
+            await act(async () => {
+                response = await result.current[0]({ targetStep, body }).unwrap();
+            });
 
-        expect(receivedUrl?.searchParams.get('targetStep')).toBe('ESTIM_MODIFICATIONS');
-        expect(receivedBody).toEqual(body);
-        expect(response).toBe(modificationUuid);
-    });
+            expect(receivedUrl?.searchParams.get('targetStep')).toBe(expectedTargetStep);
+            expect(receivedBody).toEqual(body);
+            expect(response).toBe(modificationUuid);
+        }
+    );
 
     it('rejects when the server returns an error', async () => {
         server.use(
@@ -53,7 +62,7 @@ describe('useCreateModificationMutation', () => {
         await act(async () => {
             await expect(
                 result.current[0]({
-                    targetStep: 'ESTIM_MODIFICATIONS',
+                    targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
                     body: { type: 'SUBSTATION_CREATION' },
                 }).unwrap()
             ).rejects.toMatchObject({ status: 400 });

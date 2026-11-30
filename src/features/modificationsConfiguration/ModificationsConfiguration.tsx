@@ -7,37 +7,34 @@
 
 import { Stack } from '@mui/material';
 import { useEffect, useState } from 'react';
-import {
-    useLazyGetConfigurationModificationsQuery,
-    type ModificationTargetStep,
-} from 'shared/api/snapshot-refiner-api';
+import { ModificationTargetStep, useLazyGetConfigurationModificationsQuery } from 'shared/api/snapshot-refiner-api';
 import ModificationsConfigurationContent from './ModificationsConfigurationContent';
 import ModificationsConfigurationSidebar from './ModificationsConfigurationSidebar';
 import type { ModificationConfigurationItem } from './ModificationsConfigurationSidebar';
 
 const modificationConfigurations = [
     {
-        id: 'ESTIM_MODIFICATIONS',
+        id: ModificationTargetStep.ESTIM_MODIFICATIONS,
         title: 'ModificationConfigBeforeEstim',
         subTitle: 'ModificationConfigApplyAlways',
     },
     {
-        id: 'LOADFLOW_MODIFICATIONS',
+        id: ModificationTargetStep.LOADFLOW_MODIFICATIONS,
         title: 'ModificationConfigAfterEstim',
         subTitle: 'ModificationConfigApplyAlways',
     },
     {
-        id: 'ESTIM_FALLBACK_MODIFICATIONS',
+        id: ModificationTargetStep.ESTIM_FALLBACK_MODIFICATIONS,
         title: 'ModificationConfigAfterEstimFailure',
         subTitle: 'ModificationConfigApplyOnEstimDiv',
     },
     {
-        id: 'LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS',
+        id: ModificationTargetStep.LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS,
         title: 'ModificationConfigBeforeEstim',
         subTitle: 'ModificationConfigApplyOnLoadflowDiv',
     },
     {
-        id: 'LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS',
+        id: ModificationTargetStep.LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS,
         title: 'ModificationConfigAfterEstim',
         subTitle: 'ModificationConfigApplyOnLoadflowDiv',
     },

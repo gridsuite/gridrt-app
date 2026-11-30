@@ -7,6 +7,7 @@
 
 export { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
 export {
+    ModificationTargetStep,
     useCreateModificationMutation,
     useRunSnapshotRefinerMutation,
     useDownloadResultCaseMutation,
@@ -17,7 +18,6 @@ export type {
     CreateModificationApiArg,
     RunSnapshotRefinerApiResponse,
     RunSnapshotRefinerApiArg,
-    ModificationTargetStep,
 } from './snapshot-refiner-api';
 export {
     useGetAllProcessExecutionsQuery,

@@ -8,12 +8,13 @@
 import type { NetworkModificationMetadata } from '@gridsuite/commons-ui';
 import { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
 
-export type ModificationTargetStep =
-    | 'ESTIM_MODIFICATIONS'
-    | 'ESTIM_FALLBACK_MODIFICATIONS'
-    | 'LOADFLOW_MODIFICATIONS'
-    | 'LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS'
-    | 'LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS';
+export enum ModificationTargetStep {
+    ESTIM_MODIFICATIONS = 'ESTIM_MODIFICATIONS',
+    ESTIM_FALLBACK_MODIFICATIONS = 'ESTIM_FALLBACK_MODIFICATIONS',
+    LOADFLOW_MODIFICATIONS = 'LOADFLOW_MODIFICATIONS',
+    LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS = 'LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS',
+    LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS = 'LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS',
+}
 
 export type RunSnapshotRefinerApiResponse = string;
 export type RunSnapshotRefinerApiArg = {

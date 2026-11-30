@@ -21,7 +21,11 @@ import {
 import { Box, Button, Stack } from '@mui/material';
 import { ComponentProps, useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useCreateModificationMutation, type CreateModificationApiArg } from 'shared/api/snapshot-refiner-api';
+import {
+    ModificationTargetStep,
+    useCreateModificationMutation,
+    type CreateModificationApiArg,
+} from 'shared/api/snapshot-refiner-api';
 
 const columnsDefinition = [
     {
@@ -63,7 +67,7 @@ export default function ModificationsConfigurationContent({
 
     const handleCreateModification = useCallback<CreateModificationHandler>(
         async (dto: CreateModificationApiArg['body']) => {
-            await createModification({ targetStep: 'LOADFLOW_MODIFICATIONS', body: dto }).unwrap();
+            await createModification({ targetStep: ModificationTargetStep.LOADFLOW_MODIFICATIONS, body: dto }).unwrap();
         },
         [createModification]
     );
