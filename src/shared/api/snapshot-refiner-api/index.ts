@@ -7,11 +7,14 @@
 
 export { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
 export {
+    useCreateModificationMutation,
     useRunSnapshotRefinerMutation,
     useDownloadResultCaseMutation,
     useLazyGetConfigurationModificationsQuery,
 } from './snapshot-refiner-api';
 export type {
+    CreateModificationApiResponse,
+    CreateModificationApiArg,
     RunSnapshotRefinerApiResponse,
     RunSnapshotRefinerApiArg,
     ModificationTargetStep,

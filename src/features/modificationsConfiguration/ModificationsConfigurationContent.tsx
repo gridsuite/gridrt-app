@@ -7,8 +7,6 @@
 
 import {
     BASE_MODIFICATION_TABLE_COLUMNS,
-    EquipmentType,
-    FetchStatus,
     getEditableModificationDialogs,
     MenuSection,
     MODIFICATION_TYPES,
@@ -21,8 +19,9 @@ import {
     NetworkModificationsTable,
 } from '@gridsuite/commons-ui';
 import { Box, Button, Stack } from '@mui/material';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { ComponentProps, useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { useCreateModificationMutation, type CreateModificationApiArg } from 'shared/api/snapshot-refiner-api';
 
 const columnsDefinition = [
     {
@@ -32,6 +31,8 @@ const columnsDefinition = [
         minSize: 160,
     },
 ];
+
+type CreateModificationHandler = NonNullable<ComponentProps<typeof ModificationDialog>['onCreate']>;
 
 export default function ModificationsConfigurationContent({
     modifications,
@@ -44,9 +45,9 @@ export default function ModificationsConfigurationContent({
     const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
     const editableModificationDialogs = useMemo(() => getEditableModificationDialogs(intl), [intl]);
     const [openNetworkModificationsMenu, setOpenNetworkModificationsMenu] = useState(false);
-    const [editDataFetchStatus, setEditDataFetchStatus] = useState(FetchStatus.IDLE);
     const [newModificationType, setNewModificationType] = useState<ModificationType>();
     const buttonAddRef = useRef<HTMLButtonElement>(null);
+    const [createModification] = useCreateModificationMutation();
 
     const editModification = useCallback(async (modification: NetworkModificationMetadata) => {
         setSelectedModification(modification);
@@ -60,10 +61,16 @@ export default function ModificationsConfigurationContent({
         setNewModificationType(undefined);
     }, []);
 
+    const handleCreateModification = useCallback<CreateModificationHandler>(
+        async (dto: CreateModificationApiArg['body']) => {
+            await createModification({ targetStep: 'LOADFLOW_MODIFICATIONS', body: dto }).unwrap();
+        },
+        [createModification]
+    );
+
     const modificationMenuSelected = (id: ModificationType) => {
         setOpenNetworkModificationsMenu(false);
         setNewModificationType(id);
-        console.log('Modification menu item selected:', id);
     };
 
     const reFetchModifications = useCallback(() => {}, []);
@@ -74,7 +81,6 @@ export default function ModificationsConfigurationContent({
 
     const handleCloseNetworkModificationMenu = () => {
         setOpenNetworkModificationsMenu(false);
-        setEditDataFetchStatus(FetchStatus.IDLE);
     };
 
     const menuDefinition: MenuSection[] = [
@@ -145,6 +151,7 @@ export default function ModificationsConfigurationContent({
                     onClose={handleNewModificationClose}
                     onUpdated={reFetchModifications}
                     modificationUuid={undefined}
+                    onCreate={handleCreateModification}
                     {...editableModificationDialogs.get(newModificationType)}
                 />
             )}

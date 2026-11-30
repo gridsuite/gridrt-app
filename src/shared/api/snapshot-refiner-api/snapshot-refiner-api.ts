@@ -20,6 +20,12 @@ export type RunSnapshotRefinerApiArg = {
     caseFile: File;
 };
 
+export type CreateModificationApiResponse = string;
+export type CreateModificationApiArg = {
+    targetStep: ModificationTargetStep;
+    body: Record<string, unknown>;
+};
+
 export type DownloadResultCaseApiArg = {
     processUuid: string;
     fileNameInput: string;
@@ -34,6 +40,14 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
             query: ({ targetStep }) => ({
                 url: '/v1/configuration/modifications',
                 params: { targetStep },
+            }),
+        }),
+        createModification: build.mutation<CreateModificationApiResponse, CreateModificationApiArg>({
+            query: ({ targetStep, body }) => ({
+                url: '/v1/configuration/modifications',
+                method: 'POST',
+                params: { targetStep },
+                body,
             }),
         }),
         runSnapshotRefiner: build.mutation<RunSnapshotRefinerApiResponse, RunSnapshotRefinerApiArg>({
@@ -81,6 +95,7 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
 });
 
 export const {
+    useCreateModificationMutation,
     useRunSnapshotRefinerMutation,
     useDownloadResultCaseMutation,
     useLazyGetConfigurationModificationsQuery,
