@@ -7,15 +7,21 @@
 
 import {
     BASE_MODIFICATION_TABLE_COLUMNS,
+    EquipmentType,
+    FetchStatus,
     getEditableModificationDialogs,
+    MenuSection,
+    MODIFICATION_TYPES,
     ModificationDialog,
+    ModificationType,
     NameCellRenderer,
     NameHeaderRenderer,
     NetworkModificationMetadata,
+    NetworkModificationsMenu,
     NetworkModificationsTable,
 } from '@gridsuite/commons-ui';
 import { Box, Button, Stack } from '@mui/material';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 
 const columnsDefinition = [
@@ -37,22 +43,63 @@ export default function ModificationsConfigurationContent({
     const intl = useIntl();
     const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
     const editableModificationDialogs = useMemo(() => getEditableModificationDialogs(intl), [intl]);
+    const [openNetworkModificationsMenu, setOpenNetworkModificationsMenu] = useState(false);
+    const [editDataFetchStatus, setEditDataFetchStatus] = useState(FetchStatus.IDLE);
+    const [newModificationType, setNewModificationType] = useState<ModificationType>();
+    const buttonAddRef = useRef<HTMLButtonElement>(null);
 
     const editModification = useCallback(async (modification: NetworkModificationMetadata) => {
         setSelectedModification(modification);
     }, []);
 
-    const handleModificationDialogClose = useCallback(() => {
+    const handleEditModificationClose = useCallback(() => {
         setSelectedModification(undefined);
     }, []);
 
+    const handleNewModificationClose = useCallback(() => {
+        setNewModificationType(undefined);
+    }, []);
+
+    const modificationMenuSelected = (id: ModificationType) => {
+        setOpenNetworkModificationsMenu(false);
+        setNewModificationType(id);
+        console.log('Modification menu item selected:', id);
+    };
+
     const reFetchModifications = useCallback(() => {}, []);
+
+    const handleNewModification = useCallback(() => {
+        setOpenNetworkModificationsMenu(true);
+    }, []);
+
+    const handleCloseNetworkModificationMenu = () => {
+        setOpenNetworkModificationsMenu(false);
+        setEditDataFetchStatus(FetchStatus.IDLE);
+    };
+
+    const menuDefinition: MenuSection[] = [
+        {
+            id: 'SubstationVoltageLevelModifications',
+            items: [
+                {
+                    id: 'SUBSTATION',
+                    label: 'SUBSTATION',
+                    subItems: [
+                        {
+                            id: MODIFICATION_TYPES.SUBSTATION_CREATION.type,
+                            label: 'menu.create',
+                        },
+                    ],
+                },
+            ],
+        },
+    ];
 
     return (
         <>
             <Stack sx={{ flex: 1, minWidth: 0, minHeight: 0, px: 3 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', py: 2 }}>
-                    <Button variant="contained">
+                    <Button variant="contained" ref={buttonAddRef} onClick={handleNewModification}>
                         <FormattedMessage id="ModificationConfigAddModification" />
                     </Button>
                 </Box>
@@ -72,15 +119,33 @@ export default function ModificationsConfigurationContent({
                     modificationToEditLabel={null}
                 />
             </Stack>
+            {/* Edit existing modification */}
             {selectedModification && (
                 <ModificationDialog
                     open={!!selectedModification}
-                    onClose={handleModificationDialogClose}
+                    onClose={handleEditModificationClose}
                     onUpdated={reFetchModifications}
                     modificationUuid={selectedModification.uuid}
                     // We can force to not undefined because if there is a selectedModification it means it is editable
                     // and then a configuration will be associated
                     {...editableModificationDialogs.get(selectedModification.type)!}
+                />
+            )}
+            <NetworkModificationsMenu
+                open={openNetworkModificationsMenu}
+                onClose={handleCloseNetworkModificationMenu}
+                onItemClick={modificationMenuSelected}
+                anchorEl={buttonAddRef.current}
+                menuSections={menuDefinition}
+            />
+            {/* Add new modification */}
+            {newModificationType && (
+                <ModificationDialog
+                    open={!!newModificationType}
+                    onClose={handleNewModificationClose}
+                    onUpdated={reFetchModifications}
+                    modificationUuid={undefined}
+                    {...editableModificationDialogs.get(newModificationType)}
                 />
             )}
         </>
