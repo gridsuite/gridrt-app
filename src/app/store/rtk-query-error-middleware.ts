@@ -23,11 +23,11 @@ type RtkQueryRejectedMetadataArgs = {
 export const errorMiddleware: Middleware = () => (next) => (action) => {
     if (isRejectedWithValue(action)) {
         const { payload } = action;
+        const endpointName = (action.meta?.arg as RtkQueryRejectedMetadataArgs)?.endpointName;
 
         if (hasData(payload)) {
-            snackWithFallback(snackRef.error, parseError(JSON.stringify(payload.data)));
+            snackWithFallback(snackRef.error, parseError(JSON.stringify(payload.data)), { headerId: endpointName });
         } else {
-            const endpointName = (action.meta?.arg as RtkQueryRejectedMetadataArgs)?.endpointName;
             snackRef.error({
                 headerId: endpointName,
                 messageTxt: getErrorMessage(payload) ?? undefined,

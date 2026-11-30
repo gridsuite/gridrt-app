@@ -66,7 +66,7 @@ describe('errorMiddleware', () => {
                 server: 'snapshot-refiner-server',
                 timestamp: '2026-11-26T10:00:00Z',
                 traceId: 'trace-123',
-                businessErrorCode: 'snapshotRefiner.server.unsupportedProvider',
+                businessErrorCode: 'snapshotRefiner.unsupportedProvider',
                 businessErrorValues: {},
             },
         };
@@ -74,7 +74,9 @@ describe('errorMiddleware', () => {
 
         dispatch(action);
 
-        expect(snackWithFallback).toHaveBeenCalledWith(snackRef.error, parseError(JSON.stringify(payload.data)));
+        expect(snackWithFallback).toHaveBeenCalledWith(snackRef.error, parseError(JSON.stringify(payload.data)), {
+            headerId: 'runSnapshotRefiner',
+        });
         expect(snackRef.error).not.toHaveBeenCalled();
         expect(next).toHaveBeenCalledWith(action);
     });
