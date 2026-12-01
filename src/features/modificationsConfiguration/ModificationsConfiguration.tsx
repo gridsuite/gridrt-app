@@ -25,7 +25,7 @@ const modificationConfigurations = [
     },
     {
         id: ModificationTargetStep.ESTIM_FALLBACK_MODIFICATIONS,
-        title: 'ModificationConfigAfterEstimFailure',
+        title: 'ModificationConfigAfterEstim',
         subTitle: 'ModificationConfigApplyOnEstimDiv',
     },
     {

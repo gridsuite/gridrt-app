@@ -13,7 +13,6 @@
     "ModificationConfigBeforeEstim": "Avant l'estimateur d'état",
     "ModificationConfigAfterEstim": "Après l'estimateur d'état",
     "ModificationConfigApplyAlways": "Toujours appliqué",
-    "ModificationConfigAfterEstimFailure": "De l'estimateur d'état",
     "ModificationConfigApplyOnEstimDiv": "En cas de divergence",
     "ModificationConfigApplyOnLoadflowDiv": "En cas de divergence du calcul de répartition",
     "topBar.runProcess": "Lancer le processus",

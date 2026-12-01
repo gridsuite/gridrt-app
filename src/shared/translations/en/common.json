@@ -21,7 +21,6 @@
     "ModificationConfigBeforeEstim": "Before state estimation",
     "ModificationConfigAfterEstim": "After state estimation",
     "ModificationConfigApplyAlways": "Always applied",
-    "ModificationConfigAfterEstimFailure": "From state estimation",
     "ModificationConfigApplyOnEstimDiv": "If diverged",
     "ModificationConfigApplyOnLoadflowDiv": "If loadflow diverged",
     "CompletedAt": "End",
