@@ -6,7 +6,6 @@
  */
 
 import { getPreLoginPath } from '@gridsuite/commons-ui';
-import { Box, Typography } from '@mui/material';
 import { FormattedMessage } from 'react-intl';
 import { Routes, Route, Navigate, Outlet } from 'react-router';
 import { Loader } from 'shared/ui/Loader';
@@ -18,16 +17,7 @@ export function AppRouter() {
     return (
         <Suspense fallback={<Loader />}>
             <Routes>
-                <Route
-                    path={APP_PATHS.home}
-                    element={
-                        <Box sx={{ mt: 20 }}>
-                            <Typography variant="h3" sx={{ color: 'text.primary', textAlign: 'center' }}>
-                                Connected
-                            </Typography>
-                        </Box>
-                    }
-                />
+                <Route path={APP_PATHS.home} element={<Navigate replace to={APP_PATHS.autoProcessHistory} />} />
                 <Route element={<Outlet />}>{processRoutes}</Route>
                 <Route path={APP_PATHS.signInCallback} element={<Navigate replace to={getPreLoginPath() || '/'} />} />
                 <Route

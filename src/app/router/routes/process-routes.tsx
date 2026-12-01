@@ -7,7 +7,14 @@
 
 import { lazy } from 'react';
 import { Route } from 'react-router';
+import { APP_PATHS } from '../app-paths';
 
-const ProcessHistoryPage = lazy(() => import('../../pages/process-history/process-history-page'));
+const AutoProcessHistoryPage = lazy(() => import('../../pages/process-history/AutoProcessHistoryPage'));
+const ManualProcessHistoryPage = lazy(() => import('../../pages/process-history/ManualProcessHistoryPage'));
 
-export const processRoutes = <Route path="process-history" element={<ProcessHistoryPage />} />;
+export const processRoutes = (
+    <>
+        <Route path={APP_PATHS.autoProcessHistory} element={<AutoProcessHistoryPage />} />
+        <Route path={APP_PATHS.manualProcessHistory} element={<ManualProcessHistoryPage />} />
+    </>
+);

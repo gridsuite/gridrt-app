@@ -30,7 +30,7 @@ const componentsStyleOverrides = () => {
 // Derived from the resolved palette, hence applied in a second createTheme pass (see below)
 const getTopBarTokens = ({ palette }: Theme): Pick<Theme, 'topBar'> => ({
     topBar: {
-        defaultMode: { background: palette.grey[palette.mode === 'dark' ? 800 : 100] },
+        autoMode: { background: palette.mode === 'light' ? palette.grey[100] : palette.grey[800] },
         sandboxMode: { background: alpha(palette.secondary.main, palette.action.selectedOpacity) },
     },
 });

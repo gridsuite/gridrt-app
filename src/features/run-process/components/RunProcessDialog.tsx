@@ -19,10 +19,12 @@ import { CheckCircle as CheckCircleIcon, Close as CloseIcon } from '@mui/icons-m
 import { useIntl } from 'react-intl';
 import { CaseFileField } from './CaseFileField';
 import { useRunProcess } from '../hooks/use-run-process';
+import { ProcessType } from '../../../shared/api/snapshot-refiner-api';
 
 export type RunProcessDialogProps = {
     open: boolean;
     onClose: () => void;
+    processType: ProcessType;
 };
 
 const FORM_POPUP_WIDTH_SX = {
@@ -46,9 +48,9 @@ function DialogCloseIconButton({ onClick }: Readonly<{ onClick: () => void }>) {
     );
 }
 
-export function RunProcessDialog({ open, onClose }: Readonly<RunProcessDialogProps>) {
+export function RunProcessDialog({ open, onClose, processType }: Readonly<RunProcessDialogProps>) {
     const intl = useIntl();
-    const { caseFile, fileError, canRun, run, reset, result, selectFile } = useRunProcess();
+    const { caseFile, fileError, canRun, run, reset, result, selectFile } = useRunProcess(processType);
 
     return (
         <Dialog

@@ -5,9 +5,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import ProcessHistory from '../../../features/processHistory/ProcessHistory';
+import { ProcessType } from '../../../shared/api/snapshot-refiner-api';
 
-function ProcessExecutionListPage() {
-    return <ProcessHistory />;
+function AutoProcessHistoryPage() {
+    return <ProcessHistory processType={ProcessType.Auto} />;
 }
 
-export default ProcessExecutionListPage;
+export default AutoProcessHistoryPage;
