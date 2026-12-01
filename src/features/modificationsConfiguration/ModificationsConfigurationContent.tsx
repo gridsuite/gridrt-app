@@ -8,8 +8,6 @@
 import {
     BASE_MODIFICATION_TABLE_COLUMNS,
     getEditableModificationDialogs,
-    MenuSection,
-    MODIFICATION_TYPES,
     ModificationDialog,
     ModificationType,
     NameCellRenderer,
@@ -26,6 +24,7 @@ import {
     useCreateModificationMutation,
     type CreateModificationApiArg,
 } from 'shared/api/snapshot-refiner-api';
+import { createMenuDefinitionType } from './createMenuDefinition.type';
 
 const columnsDefinition = [
     {
@@ -76,9 +75,10 @@ export default function ModificationsConfigurationContent({
         [createModification, currentTargetStep]
     );
 
-    const modificationMenuSelected = (id: ModificationType) => {
+    const modificationMenuSelected = (modificationType: ModificationType) => {
+        console.log('modificationMenuSelected', modificationType);
         setOpenNetworkModificationsMenu(false);
-        setNewModificationType(id);
+        setNewModificationType(modificationType);
     };
 
     const handleNewModification = useCallback(() => {
@@ -88,24 +88,6 @@ export default function ModificationsConfigurationContent({
     const handleCloseNetworkModificationMenu = () => {
         setOpenNetworkModificationsMenu(false);
     };
-
-    const menuDefinition: MenuSection[] = [
-        {
-            id: 'SubstationVoltageLevelModifications',
-            items: [
-                {
-                    id: 'SUBSTATION',
-                    label: 'SUBSTATION',
-                    subItems: [
-                        {
-                            id: MODIFICATION_TYPES.SUBSTATION_CREATION.type,
-                            label: 'menu.create',
-                        },
-                    ],
-                },
-            ],
-        },
-    ];
 
     return (
         <>
@@ -148,7 +130,7 @@ export default function ModificationsConfigurationContent({
                 onClose={handleCloseNetworkModificationMenu}
                 onItemClick={modificationMenuSelected}
                 anchorEl={buttonAddRef.current}
-                menuSections={menuDefinition}
+                menuSections={createMenuDefinitionType}
             />
             {/* Add new modification */}
             {newModificationType && (
