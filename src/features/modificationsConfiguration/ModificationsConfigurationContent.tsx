@@ -15,6 +15,7 @@ import {
     NetworkModificationMetadata,
     NetworkModificationsMenu,
     NetworkModificationsTable,
+    useSnackMessage,
 } from '@gridsuite/commons-ui';
 import { Box, Button, Stack } from '@mui/material';
 import { ComponentProps, useCallback, useMemo, useRef, useState } from 'react';
@@ -49,6 +50,7 @@ export default function ModificationsConfigurationContent({
     reFetchModifications: () => void;
 }>) {
     const intl = useIntl();
+    const { snackSuccess } = useSnackMessage();
     const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
     const editableModificationDialogs = useMemo(() => getEditableModificationDialogs(intl), [intl]);
     const [openNetworkModificationsMenu, setOpenNetworkModificationsMenu] = useState(false);
@@ -71,8 +73,11 @@ export default function ModificationsConfigurationContent({
     const handleCreateModification = useCallback<CreateModificationHandler>(
         async (dto: CreateModificationApiArg['body']) => {
             await createModification({ targetStep: currentTargetStep, body: dto }).unwrap();
+            snackSuccess({
+                messageTxt: intl.formatMessage({ id: 'createModification.message.succeeded' }),
+            });
         },
-        [createModification, currentTargetStep]
+        [createModification, currentTargetStep, intl, snackSuccess]
     );
 
     const modificationMenuSelected = (modificationType: ModificationType) => {
