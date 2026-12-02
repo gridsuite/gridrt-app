@@ -11,15 +11,26 @@ import { ThemeProvider } from '@mui/material';
 import { LIGHT_THEME } from '@gridsuite/commons-ui';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appMessages } from '../../../../app/config/app-messages';
 import { getAppTheme } from '../../../../app/config/app-theme';
 import AppTopBar, { type AppTopBarProps } from '../AppTopBar';
+import { ProcessType } from '../../../../shared/api/snapshot-refiner-api';
+import { APP_PATHS } from '../../../../app/router/app-paths';
 
-vi.mock('../../../run-process/components/RunProcessDialog', () => ({
-    RunProcessDialog: () => null,
+const mocks = vi.hoisted(() => ({
+    runDialogProps: null as {
+        open: boolean;
+        processType: ProcessType;
+    } | null,
 }));
 
+vi.mock('../../../run-process/components/RunProcessDialog', () => ({
+    RunProcessDialog: (props: { open: boolean; processType: ProcessType }) => {
+        mocks.runDialogProps = props;
+        return null;
+    },
+}));
 const theme = getAppTheme(LIGHT_THEME);
 
 function renderAppTopBar(
@@ -29,11 +40,12 @@ function renderAppTopBar(
         aud: 'test-audience',
         exp: 0,
         iat: 0,
-    }
+    },
+    initialEntry = APP_PATHS.autoProcessHistory
 ) {
     return render(
         <IntlProvider locale="en" messages={appMessages.en}>
-            <MemoryRouter>
+            <MemoryRouter initialEntries={[initialEntry]}>
                 <ThemeProvider theme={theme}>
                     <AppTopBar userProfile={userProfile} />
                 </ThemeProvider>
@@ -43,27 +55,44 @@ function renderAppTopBar(
 }
 
 describe('AppTopBar', () => {
-    it('switches the background when sandbox mode is toggled', async () => {
+    beforeEach(() => {
+        mocks.runDialogProps = null;
+    });
+    it('switches the background and process type when sandbox mode is toggled', async () => {
         const user = userEvent.setup();
         const { container } = renderAppTopBar();
         const toolbar = container.querySelector('.MuiToolbar-root');
 
         expect(toolbar).not.toBeNull();
-        expect(toolbar).toHaveStyle({ backgroundColor: theme.topBar.defaultMode.background });
+        expect(toolbar).toHaveStyle({ backgroundColor: theme.topBar.autoMode.background });
+        expect(mocks.runDialogProps?.processType).toBe(ProcessType.Auto);
 
         await user.click(screen.getByRole('switch'));
 
         expect(toolbar).toHaveStyle({ backgroundColor: theme.topBar.sandboxMode.background });
-        expect(screen.getByRole('button', { name: 'Run process' })).toBeInTheDocument();
+        expect(mocks.runDialogProps?.processType).toBe(ProcessType.Manual);
 
         await user.click(screen.getByRole('switch'));
 
-        expect(toolbar).toHaveStyle({ backgroundColor: theme.topBar.defaultMode.background });
+        expect(toolbar).toHaveStyle({ backgroundColor: theme.topBar.autoMode.background });
+        expect(mocks.runDialogProps?.processType).toBe(ProcessType.Auto);
     });
 
     it('does not render a toolbar when no user is authenticated', () => {
         const { container } = renderAppTopBar(null);
 
         expect(container.querySelector('.MuiToolbar-root')).toBeNull();
+    });
+
+    it('passes AUTO processType on the automatic process history route', () => {
+        renderAppTopBar(undefined, APP_PATHS.autoProcessHistory);
+
+        expect(mocks.runDialogProps?.processType).toBe(ProcessType.Auto);
+    });
+
+    it('passes MANUAL processType on the manual process history route', () => {
+        renderAppTopBar(undefined, APP_PATHS.manualProcessHistory);
+
+        expect(mocks.runDialogProps?.processType).toBe(ProcessType.Manual);
     });
 });

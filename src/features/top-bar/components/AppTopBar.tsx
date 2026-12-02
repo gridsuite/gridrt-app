@@ -6,7 +6,7 @@
  */
 
 import { AppBar, Button, Divider, Stack, Toolbar } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useLocation, useNavigate } from 'react-router';
 import { PlayArrow as PlayArrowIcon } from '@mui/icons-material';
@@ -15,6 +15,7 @@ import { SandboxModeToggle } from './SandboxModeToggle';
 import { AppNavBar } from './AppNavBar';
 import type { UserProfile } from '../../authentication/store/authentication.type';
 import { APP_PATHS } from '../../../app/router/app-paths';
+import { ProcessType } from '../../../shared/api/snapshot-refiner-api';
 
 export type AppTopBarProps = {
     userProfile: UserProfile | null;
@@ -22,17 +23,16 @@ export type AppTopBarProps = {
 
 function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
     const intl = useIntl();
-    const [isSandboxMode, setSandboxMode] = useState(false);
     const [isRunDialogOpen, setRunDialogOpen] = useState(false);
     const location = useLocation();
     const navigate = useNavigate();
 
-    // the process history is only available in sandbox mode
-    useEffect(() => {
-        if (!isSandboxMode && location.pathname.startsWith(APP_PATHS.processHistory)) {
-            navigate(APP_PATHS.home, { replace: true });
-        }
-    }, [isSandboxMode, location.pathname, navigate]);
+    const isSandboxMode = location.pathname.startsWith(APP_PATHS.manualProcessHistory);
+    const processType = isSandboxMode ? ProcessType.Manual : ProcessType.Auto;
+
+    const handleSandboxModeChange = (enabled: boolean) => {
+        navigate(enabled ? APP_PATHS.manualProcessHistory : APP_PATHS.autoProcessHistory);
+    };
 
     return (
         <AppBar position="sticky" color="default" elevation={0}>
@@ -44,34 +44,36 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
                         px: 3,
                         alignItems: 'center',
                         flexShrink: 0,
-                        bgcolor: (theme) => theme.topBar[isSandboxMode ? 'sandboxMode' : 'defaultMode'].background,
+                        bgcolor: (theme) => theme.topBar[isSandboxMode ? 'sandboxMode' : 'autoMode'].background,
                     }}
                 >
-                    {isSandboxMode && <AppNavBar />}
+                    <AppNavBar />
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', ml: 'auto', flexWrap: 'nowrap' }}>
-                        {isSandboxMode && (
-                            <>
-                                <Button
-                                    variant="contained"
-                                    color="secondary"
-                                    startIcon={<PlayArrowIcon />}
-                                    onClick={() => setRunDialogOpen(true)}
-                                    sx={{
-                                        flexShrink: 0,
-                                        whiteSpace: 'nowrap',
-                                        typography: 'subtitle2',
-                                    }}
-                                >
-                                    {intl.formatMessage({ id: 'topBar.runProcess' })}
-                                </Button>
-                                <Divider orientation="vertical" flexItem />
-                            </>
-                        )}
-                        <SandboxModeToggle isSandboxMode={isSandboxMode} onChange={setSandboxMode} />
+                        <>
+                            <Button
+                                variant="contained"
+                                color="secondary"
+                                startIcon={<PlayArrowIcon />}
+                                onClick={() => setRunDialogOpen(true)}
+                                sx={{
+                                    flexShrink: 0,
+                                    whiteSpace: 'nowrap',
+                                    typography: 'subtitle2',
+                                }}
+                            >
+                                {intl.formatMessage({ id: 'topBar.runProcess' })}
+                            </Button>
+                            <Divider orientation="vertical" flexItem />
+                        </>
+                        <SandboxModeToggle isSandboxMode={isSandboxMode} onChange={handleSandboxModeChange} />
                     </Stack>
                 </Toolbar>
             )}
-            <RunProcessDialog open={isRunDialogOpen} onClose={() => setRunDialogOpen(false)} />
+            <RunProcessDialog
+                open={isRunDialogOpen}
+                onClose={() => setRunDialogOpen(false)}
+                processType={processType}
+            />
         </AppBar>
     );
 }

@@ -13,6 +13,7 @@ import type { AgGridReact } from 'ag-grid-react';
 import { NetworkExportInfos, snackWithFallback, useSnackMessage } from '@gridsuite/commons-ui';
 import {
     ProcessStepType,
+    ProcessType,
     Status,
     useDeleteProcessExecutionMutation,
     useDownloadResultCaseMutation,
@@ -39,8 +40,12 @@ function getCaseSavingResultUuid(executions: ProcessExecutionInfo[], selectedPro
     })?.resultUuid;
 }
 
-function ProcessHistory() {
-    const { executions, isLoading } = useProcessResults();
+type ProcessHistoryProps = {
+    processType: ProcessType;
+};
+
+function ProcessHistory({ processType }: ProcessHistoryProps) {
+    const { executions, isLoading } = useProcessResults(processType);
     const [deleteProcess] = useDeleteProcessExecutionMutation();
     const [downloadResultCase] = useDownloadResultCaseMutation();
     const [duplicateExistingCase] = useDuplicateExistingCaseMutation();
@@ -153,6 +158,9 @@ function ProcessHistory() {
         ]
     );
 
+    const processHistoryTitleKey =
+        processType === ProcessType.Auto ? 'topBar.processHistory.auto' : 'topBar.processHistory.manual';
+
     return (
         <ProcessHistorySortProvider>
             <ProcessHistoryFilterProvider>
@@ -169,7 +177,7 @@ function ProcessHistory() {
                                 // Small hack to avoid a glitch when selection happens
                             }
                             <Typography variant="h5">
-                                <FormattedMessage id="topBar.processHistory" />
+                                <FormattedMessage id={processHistoryTitleKey} />
                             </Typography>
                         </Box>
                         {selectedProcesses.length > 0 && (
