@@ -55,6 +55,7 @@ export default function ModificationsConfigurationContent({
     const editableModificationDialogs = useMemo(() => getEditableModificationDialogs(intl), [intl]);
     const [openNetworkModificationsMenu, setOpenNetworkModificationsMenu] = useState(false);
     const [newModificationType, setNewModificationType] = useState<ModificationType>();
+    const newModificationDialog = newModificationType && editableModificationDialogs.get(newModificationType);
     const buttonAddRef = useRef<HTMLButtonElement>(null);
     const [createModification] = useCreateModificationMutation();
 
@@ -80,8 +81,8 @@ export default function ModificationsConfigurationContent({
         [createModification, currentTargetStep, intl, snackSuccess]
     );
 
-    const modificationMenuSelected = (modificationType: ModificationType) => {
-        console.log('modificationMenuSelected', modificationType);
+    const modificationMenuSelected = (id: string) => {
+        const modificationType = Object.values(ModificationType).find((type) => type === id);
         setOpenNetworkModificationsMenu(false);
         setNewModificationType(modificationType);
     };
@@ -112,7 +113,6 @@ export default function ModificationsConfigurationContent({
                     onSelectedRowsChange={() => undefined}
                     isRowDragDisabled
                     highlightedModificationUuid={null}
-                    studyUuid={null}
                     isImpactedByNotification={() => false}
                     pendingState={false}
                     modificationToEditLabel={null}
@@ -125,8 +125,6 @@ export default function ModificationsConfigurationContent({
                     onClose={handleEditModificationClose}
                     onUpdated={reFetchModifications}
                     modificationUuid={selectedModification.uuid}
-                    // We can force to not undefined because if there is a selectedModification it means it is editable
-                    // and then a configuration will be associated
                     {...editableModificationDialogs.get(selectedModification.type)!}
                 />
             )}
@@ -138,14 +136,14 @@ export default function ModificationsConfigurationContent({
                 menuSections={createMenuDefinitionType}
             />
             {/* Add new modification */}
-            {newModificationType && (
+            {newModificationDialog && (
                 <ModificationDialog
                     open={!!newModificationType}
                     onClose={handleNewModificationClose}
                     onUpdated={reFetchModifications}
                     modificationUuid={undefined}
                     onCreate={handleCreateModification}
-                    {...editableModificationDialogs.get(newModificationType)}
+                    {...newModificationDialog}
                 />
             )}
         </>
