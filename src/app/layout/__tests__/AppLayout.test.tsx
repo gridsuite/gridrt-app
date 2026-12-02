@@ -13,10 +13,14 @@ const mocks = vi.hoisted(() => ({
     useAppParameterState: vi.fn(),
     useStableUserProfile: vi.fn(),
     appSideBar: vi.fn(),
+    appTopBar: vi.fn(),
 }));
 
 vi.mock('features/top-bar/components/AppTopBar', () => ({
-    default: () => <div>topbar</div>,
+    default: (props: Record<string, unknown>) => {
+        mocks.appTopBar(props);
+        return <div>topbar</div>;
+    },
 }));
 
 vi.mock('@gridsuite/commons-ui', async (importOriginal) => {
@@ -69,6 +73,16 @@ describe('AppLayout', () => {
         expect(mocks.appSideBar).toHaveBeenCalledWith(
             expect.objectContaining({
                 onLogoutClick,
+            })
+        );
+    });
+
+    it('forwards only the user profile to the top bar', () => {
+        render(<AppLayout>Application content</AppLayout>);
+
+        expect(mocks.appTopBar).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userProfile: { sub: 'test-user' },
             })
         );
     });
