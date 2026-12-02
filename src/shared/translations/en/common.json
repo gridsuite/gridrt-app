@@ -1,4 +1,5 @@
 {
+    "snapshotRefiner.unsupportedLoadFlowProvider": "Only the OpenLoadFlow provider is supported for load-flow.",
     "PageNotFound": "Page not found",
     "close": "Close",
     "parameters": "Parameters",
@@ -50,5 +51,7 @@
     "processExecutionError": "An error occurred when executing the process",
     "filter.filterOoo": "Filter...",
     "filter.startsWith": "Starts with",
-    "filter.contains": "Contains"
+    "filter.contains": "Contains",
+    "topBar.websocketDisconnected": "Live updates unavailable",
+    "topBar.refreshTaggedQueries": "Refresh data"
 }

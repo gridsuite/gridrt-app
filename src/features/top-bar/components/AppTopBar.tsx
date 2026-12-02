@@ -15,6 +15,7 @@ import { SandboxModeToggle } from './SandboxModeToggle';
 import { AppNavBar } from './AppNavBar';
 import type { UserProfile } from '../../authentication/store/authentication.type';
 import { APP_PATHS } from '../../../app/router/app-paths';
+import { WebSocketStatusActions } from './WebSocketStatusActions';
 
 export type AppTopBarProps = {
     userProfile: UserProfile | null;
@@ -52,6 +53,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
                 >
                     <AppNavBar isSandboxMode={isSandboxMode} />
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', ml: 'auto', flexWrap: 'nowrap' }}>
+                        <WebSocketStatusActions />
                         {isSandboxMode && (
                             <>
                                 <Button
