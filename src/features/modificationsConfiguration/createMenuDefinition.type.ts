@@ -35,7 +35,7 @@ export const createMenuDefinitionType = [
                     },
                     {
                         id: ModificationType.VOLTAGE_LEVEL_MODIFICATION,
-                        label: 'ModifyCharacteristics',
+                        label: 'menu.modify.vl.characteristics',
                     },
                     {
                         id: ModificationType.CREATE_VOLTAGE_LEVEL_SECTION,
@@ -47,15 +47,15 @@ export const createMenuDefinitionType = [
                     },
                     {
                         id: ModificationType.CREATE_COUPLING_DEVICE,
-                        label: 'CREATE_COUPLING_DEVICE',
+                        label: 'CreateCouplingDevice',
                     },
                     {
                         id: ModificationType.VOLTAGE_LEVEL_TOPOLOGY_MODIFICATION,
-                        label: 'VOLTAGE_LEVEL_TOPOLOGY',
+                        label: 'menu.modify.vl.topology',
                     },
                     {
                         id: ModificationType.MOVE_VOLTAGE_LEVEL_FEEDER_BAYS,
-                        label: 'MOVE_VOLTAGE_LEVEL_FEEDER_BAYS',
+                        label: 'MoveVoltageLevelFeederBays',
                     },
                 ],
             },
@@ -80,7 +80,7 @@ export const createMenuDefinitionType = [
             },
             {
                 id: 'ATTACHING_LINES',
-                label: 'AttachingLines',
+                label: 'menu.lines.attaching',
                 subItems: [
                     {
                         id: ModificationType.LINE_ATTACH_TO_VOLTAGE_LEVEL,
@@ -98,7 +98,7 @@ export const createMenuDefinitionType = [
             },
             {
                 id: 'SPLITTING_LINES',
-                label: 'SplittingLines',
+                label: 'menu.lines.splitting',
                 subItems: [
                     {
                         id: ModificationType.LINE_SPLIT_WITH_VOLTAGE_LEVEL,
@@ -130,7 +130,7 @@ export const createMenuDefinitionType = [
             },
             {
                 id: 'VSC',
-                label: 'VSC',
+                label: 'menu.VSC',
                 subItems: [
                     {
                         id: ModificationType.VSC_CREATION,
@@ -144,7 +144,7 @@ export const createMenuDefinitionType = [
             },
             {
                 id: 'LCC',
-                label: 'LCC',
+                label: 'menu.LCC',
                 subItems: [
                     {
                         id: ModificationType.LCC_CREATION,
@@ -226,7 +226,7 @@ export const createMenuDefinitionType = [
                         label: 'menu.create',
                     },
                     {
-                        id: ModificationType.STATIC_VAR_COMPENSATOR_CREATION,
+                        id: ModificationType.STATIC_VAR_COMPENSATOR_MODIFICATION,
                         label: 'menu.modify',
                     },
                 ],
@@ -238,7 +238,7 @@ export const createMenuDefinitionType = [
         items: [
             {
                 id: 'MULTIPLE',
-                label: 'MultipleEquipment',
+                label: 'menu.multiple.equipment',
                 subItems: [
                     {
                         id: ModificationType.TABULAR_CREATION,
@@ -246,15 +246,15 @@ export const createMenuDefinitionType = [
                     },
                     {
                         id: ModificationType.TABULAR_MODIFICATION,
-                        label: 'BY_TABLE',
+                        label: 'menu.modifyByTable',
                     },
                     {
                         id: ModificationType.MODIFICATION_BY_ASSIGNMENT,
-                        label: 'BY_FILTER',
+                        label: 'menu.modifyByFilter',
                     },
                     {
                         id: ModificationType.BY_FORMULA_MODIFICATION,
-                        label: 'BY_FORMULA',
+                        label: 'menu.modifyByFormula',
                     },
                     {
                         id: ModificationType.LIMIT_SETS_TABULAR_MODIFICATION,
@@ -265,7 +265,7 @@ export const createMenuDefinitionType = [
                         label: 'menu.deleteByFilter',
                     },
                     {
-                        id: ModificationType.BY_FILTER_DELETION,
+                        id: ModificationType.NETWORK_REDUCTION,
                         label: 'NetworkReduction',
                     },
                 ],
