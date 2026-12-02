@@ -6,9 +6,14 @@
  */
 
 import { useCallback } from 'react';
-import { parseError, snackWithFallback, useNotificationsListener, useSnackMessage } from '@gridsuite/commons-ui';
+import {
+    NotificationsUrlKeys,
+    parseError,
+    snackWithFallback,
+    useNotificationsListener,
+    useSnackMessage,
+} from '@gridsuite/commons-ui';
 import { NotificationType } from 'shared/api/snapshot-refiner-api';
-import { RT_NOTIFICATION_URL_KEY } from 'shared/api/ws/use-notifications-url-generator';
 
 export const useProcessExecutionErrorListener = () => {
     const { snackError } = useSnackMessage();
@@ -25,5 +30,5 @@ export const useProcessExecutionErrorListener = () => {
         [snackError]
     );
 
-    useNotificationsListener(RT_NOTIFICATION_URL_KEY, { listenerCallbackMessage: displayExecutionError });
+    useNotificationsListener(NotificationsUrlKeys.RT, { listenerCallbackMessage: displayExecutionError });
 };
