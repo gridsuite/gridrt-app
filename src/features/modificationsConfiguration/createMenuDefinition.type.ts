@@ -234,38 +234,6 @@ export const createMenuDefinitionType = [
         ],
     },
     {
-        id: 'GenerationLoad',
-        items: [
-            {
-                id: 'GENERATION_AND_LOAD',
-                label: 'GenerationAndLoad',
-                subItems: [
-                    {
-                        id: ModificationType.GENERATOR_SCALING,
-                        label: 'GeneratorScaling',
-                    },
-                    {
-                        id: ModificationType.LOAD_SCALING,
-                        label: 'LoadScaling',
-                    },
-                    {
-                        id: ModificationType.GENERATION_DISPATCH,
-                        label: 'GenerationDispatch',
-                    },
-                    {
-                        id: ModificationType.BALANCES_ADJUSTMENT,
-                        label: 'BalancesAdjustment',
-                    },
-                ],
-            },
-            {
-                id: 'VOLTAGE_INIT_MODIFICATION',
-                label: 'VoltageInitModification',
-                hide: true,
-            },
-        ],
-    },
-    {
         id: 'MultipleModifications',
         items: [
             {
