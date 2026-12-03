@@ -17,6 +17,7 @@ import {
     NetworkModificationsTable,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
+import { KeyboardArrowDown } from '@mui/icons-material';
 import { Box, Button, Stack } from '@mui/material';
 import { ComponentProps, useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -97,9 +98,14 @@ export default function ModificationsConfigurationContent({
 
     return (
         <>
-            <Stack sx={{ flex: 1, minWidth: 0, minHeight: 0, px: 3 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', py: 2 }}>
-                    <Button variant="contained" ref={buttonAddRef} onClick={handleNewModification}>
+            <Stack sx={{ flex: 1, minWidth: 0, minHeight: 0, px: 1 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', py: 2, paddingRight: 1 }}>
+                    <Button
+                        variant="contained"
+                        ref={buttonAddRef}
+                        onClick={handleNewModification}
+                        endIcon={<KeyboardArrowDown />}
+                    >
                         <FormattedMessage id="ModificationConfigAddModification" />
                     </Button>
                 </Box>
@@ -141,7 +147,6 @@ export default function ModificationsConfigurationContent({
                     open={!!newModificationType}
                     onClose={handleNewModificationClose}
                     onUpdated={reFetchModifications}
-                    modificationUuid={undefined}
                     onCreate={handleCreateModification}
                     {...newModificationDialog}
                 />
