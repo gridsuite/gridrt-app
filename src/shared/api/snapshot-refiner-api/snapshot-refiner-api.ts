@@ -8,6 +8,7 @@
 import type { NetworkModificationMetadata } from '@gridsuite/commons-ui';
 import { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
 
+// maps backend type "ModificationTargetStep"
 export enum ModificationTargetStep {
     ESTIM_MODIFICATIONS = 'ESTIM_MODIFICATIONS',
     ESTIM_FALLBACK_MODIFICATIONS = 'ESTIM_FALLBACK_MODIFICATIONS',
