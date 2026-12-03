@@ -37,8 +37,8 @@ export default function ModificationsConfigurationSidebar({
                         primary={<FormattedMessage id={title} />}
                         secondary={<FormattedMessage id={subTitle} />}
                         slotProps={{
-                            primary: { color: 'text.primary', variant: 'body1' },
-                            secondary: { color: 'text.secondary', variant: 'body2' },
+                            primary: { variant: 'subtitle2' },
+                            secondary: { variant: 'body2' },
                         }}
                     />
                 </ListItemButton>
