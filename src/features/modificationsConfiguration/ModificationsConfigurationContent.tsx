@@ -15,6 +15,7 @@ import {
     NetworkModificationMetadata,
     NetworkModificationsMenu,
     NetworkModificationsTable,
+    networkModificationTableStyles,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
 import { KeyboardArrowDown } from '@mui/icons-material';
@@ -33,6 +34,9 @@ const columnsDefinition = [
         id: BASE_MODIFICATION_TABLE_COLUMNS.NAME.id,
         header: NameHeaderRenderer,
         cell: NameCellRenderer,
+        meta: {
+            cellStyle: networkModificationTableStyles.columnCell.modificationName,
+        },
         minSize: 160,
     },
 ];
