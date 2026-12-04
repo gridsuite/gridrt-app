@@ -33,7 +33,7 @@ describe('WebSocketStatusActions', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it('renders the indicator and refreshes data on click when disconnected', async () => {
+    it('renders the refresh button and refreshes data on click when disconnected', async () => {
         const user = userEvent.setup();
         const refreshAllTaggedQueries = vi.fn();
 
@@ -48,10 +48,13 @@ describe('WebSocketStatusActions', () => {
             </IntlProvider>
         );
 
-        expect(document.querySelector('svg[aria-label="Live updates unavailable"]')).toBeInTheDocument();
+        const button = screen.getByRole('button', { name: 'Refresh data' });
+        expect(screen.getByTestId('SyncProblemIcon')).toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Refresh data' }));
+        await user.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Live updates unavailable');
 
+        await user.click(button);
         expect(refreshAllTaggedQueries).toHaveBeenCalledTimes(1);
     });
 });

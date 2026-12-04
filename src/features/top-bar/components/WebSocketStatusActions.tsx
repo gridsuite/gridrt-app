@@ -6,7 +6,7 @@
  */
 
 import { IconButton, Tooltip } from '@mui/material';
-import { Refresh as RefreshIcon, SyncProblem as SyncProblemIcon } from '@mui/icons-material';
+import { SyncProblem as SyncProblemIcon } from '@mui/icons-material';
 import { useIntl } from 'react-intl';
 import { useGlobalInvalidationListener } from '../../../app/notifications/use-global-invalidation-listener';
 
@@ -22,19 +22,10 @@ export function WebSocketStatusActions() {
     }
 
     return (
-        <>
-            <Tooltip title={websocketDisconnectedMessage}>
-                <SyncProblemIcon color="error" role="img" aria-label={websocketDisconnectedMessage} />
-            </Tooltip>
-            <Tooltip title={refreshTaggedQueriesMessage}>
-                <IconButton
-                    aria-label={refreshTaggedQueriesMessage}
-                    onClick={refreshAllTaggedQueries}
-                    color="secondary"
-                >
-                    <RefreshIcon />
-                </IconButton>
-            </Tooltip>
-        </>
+        <Tooltip title={websocketDisconnectedMessage}>
+            <IconButton aria-label={refreshTaggedQueriesMessage} onClick={refreshAllTaggedQueries}>
+                <SyncProblemIcon color="error" />
+            </IconButton>
+        </Tooltip>
     );
 }
