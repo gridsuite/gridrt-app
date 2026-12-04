@@ -6,8 +6,19 @@
  */
 
 export { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
-export { useRunSnapshotRefinerMutation, useDownloadResultCaseMutation } from './snapshot-refiner-api';
-export type { RunSnapshotRefinerApiResponse, RunSnapshotRefinerApiArg } from './snapshot-refiner-api';
+export {
+    ModificationTargetStep,
+    useCreateModificationMutation,
+    useRunSnapshotRefinerMutation,
+    useDownloadResultCaseMutation,
+    useLazyGetConfigurationModificationsQuery,
+} from './snapshot-refiner-api';
+export type {
+    CreateModificationApiResponse,
+    CreateModificationApiArg,
+    RunSnapshotRefinerApiResponse,
+    RunSnapshotRefinerApiArg,
+} from './snapshot-refiner-api';
 export {
     useGetAllProcessExecutionsQuery,
     useGetProcessExecutionQuery,
