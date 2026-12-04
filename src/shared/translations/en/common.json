@@ -48,6 +48,7 @@
     "downloadCase.message.failed": "Download of case failed",
     "duplicateExistingCase": "Download case on GridExplore",
     "runSnapshotRefiner": "Error while starting the process",
+    "createModification": "Error while creating the modification",
     "processExecutionError": "An error occurred when executing the process",
     "filter.filterOoo": "Filter...",
     "filter.startsWith": "Starts with",
