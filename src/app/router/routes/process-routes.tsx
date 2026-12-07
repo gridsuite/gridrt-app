@@ -9,5 +9,11 @@ import { lazy } from 'react';
 import { Route } from 'react-router';
 
 const ProcessHistoryPage = lazy(() => import('../../pages/process-history/process-history-page'));
+const ProcessHistorySummaryPage = lazy(() => import('../../pages/process-history/process-history-summary-page'));
 
-export const processRoutes = <Route path="process-history" element={<ProcessHistoryPage />} />;
+export const processRoutes = (
+    <Route path="process-history">
+        <Route index element={<ProcessHistoryPage />} />
+        <Route path=":id" element={<ProcessHistorySummaryPage />} />
+    </Route>
+);

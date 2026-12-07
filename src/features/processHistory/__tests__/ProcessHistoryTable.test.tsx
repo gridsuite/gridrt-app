@@ -38,6 +38,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -67,6 +68,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -100,6 +102,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -118,6 +121,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -137,6 +141,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={vi.fn()}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -159,6 +164,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );

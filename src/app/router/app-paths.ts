@@ -7,8 +7,12 @@
 
 export const APP_PATHS = {
     home: '/',
-    processHistory: '/process-history',
     signInCallback: '/sign-in-callback',
     logoutCallback: '/logout-callback',
     notFound: '*',
+
+    processHistory: {
+        root: '/process-history',
+        summary: (id: string) => `/process-history/${id}`,
+    },
 };

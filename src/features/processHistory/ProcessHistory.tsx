@@ -5,10 +5,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { Close, Delete } from '@mui/icons-material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { useCallback, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Box, Button, Stack, Typography } from '@mui/material';
-import { Close, Delete } from '@mui/icons-material';
+import { useNavigate } from 'react-router';
 import type { AgGridReact } from 'ag-grid-react';
 import { NetworkExportInfos, snackWithFallback, useSnackMessage } from '@gridsuite/commons-ui';
 import {
@@ -25,6 +26,7 @@ import ProcessHistoryTable from './ProcessHistoryTable';
 import { DownloadCaseDialog } from './components/DownloadCaseDialog';
 import { useDuplicateExistingCaseMutation } from '../../shared/api/explore-api';
 import { ProcessExecutionInfo } from './model/process-execution-info';
+import { APP_PATHS } from '../../app/router/app-paths';
 
 export type ProcessToDownload = {
     processUuid: string;
@@ -40,6 +42,7 @@ function getCaseSavingResultUuid(executions: ProcessExecutionInfo[], selectedPro
 }
 
 function ProcessHistory() {
+    const navigate = useNavigate();
     const { executions, isLoading } = useProcessResults();
     const [deleteProcess] = useDeleteProcessExecutionMutation();
     const [downloadResultCase] = useDownloadResultCaseMutation();
@@ -87,6 +90,11 @@ function ProcessHistory() {
         setDownloadDialogOpen(false);
         setProcessToDownload(null);
     }, []);
+
+    const onProcessSummaryClick = useCallback(
+        (processUuid: string) => navigate(APP_PATHS.processHistory.summary(processUuid)),
+        [navigate]
+    );
 
     const onDownloadCase = useCallback(
         async (_params: Record<string, any>, exportInfos: NetworkExportInfos) => {
@@ -201,6 +209,7 @@ function ProcessHistory() {
                         onSelectionChange={setSelectedProcesses}
                         onDeleteProcess={openDeleteDialog}
                         onDownloadClick={openDownloadDialog}
+                        onProcessSummaryClick={onProcessSummaryClick}
                     />
                     <DeleteProcessDialog
                         open={deleteDialogOpen}

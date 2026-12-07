@@ -55,6 +55,7 @@ export const processResultsColumnsDefinition = (
     intl: IntlShape,
     getEnumLabel: (value: string) => string, // Used for translation of enum values in the filter
     onDownloadClick: (processUuid: string, caseName: string) => void,
+    onProcessSummaryClick: (processUuid: string) => void,
     onDeleteProcess?: (processUuid: string) => void
 ): ColDef[] => {
     const sortParams = PROCESS_HISTORY_SORT_PARAMS;
@@ -168,9 +169,9 @@ export const processResultsColumnsDefinition = (
             headerName: intl.formatMessage({ id: 'Actions' }),
             colId: 'actions',
             field: 'actions',
-            // wide enough to display the "Actions" header without truncation
-            minWidth: 112,
-            maxWidth: 112,
+            // wide enough to display the "Actions" column without truncation
+            minWidth: 142,
+            maxWidth: 142,
             // the actions depend on the status: the cell is only refreshed by the grid when its value changes
             valueGetter: (params) => params.data?.status,
             cellRenderer: ProcessActionsCellRenderer,
@@ -180,6 +181,7 @@ export const processResultsColumnsDefinition = (
                 caseName: params.data.caseName ?? params.data.caseUuid,
                 onDownloadClick,
                 onDeleteProcess,
+                onProcessSummaryClick,
             }),
             sortable: false,
         }),
