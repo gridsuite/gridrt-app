@@ -20,7 +20,9 @@ import { IntlShape } from 'react-intl';
 import { ProcessDateCellRenderer } from './components/renderers/process-date-cell-renderer';
 import { ProcessStatusCellRenderer } from './components/renderers/process-status-cell-renderer';
 import { ProcessActionsCellRenderer } from './components/renderers/process-actions-cell-renderer';
-import { Status } from '../../shared/api/snapshot-refiner-api';
+import { ProcessStepType, Status } from '../../shared/api/snapshot-refiner-api';
+import type { ProcessStepExecution } from '../../shared/api/snapshot-refiner-api';
+import type { ProcessExecutionInfo } from './model/process-execution-info';
 
 const PROCESS_HISTORY_TABLE = 'processHistory';
 
@@ -187,3 +189,26 @@ export const processResultsColumnsDefinition = (
         }),
     ];
 };
+
+const stepStartTime = (step: ProcessStepExecution) => (step.startedAt ? new Date(step.startedAt).getTime() : -Infinity);
+
+/**
+ * Same rule as the server's result case: a process can save several cases (e.g. diagnostic saves),
+ * the most recently started completed one holds the final network.
+ */
+export function getCaseSavingResultUuid(
+    executions: ProcessExecutionInfo[],
+    selectedProcessUuid: string
+): string | undefined {
+    const execution = executions.find(({ processUuid }) => processUuid === selectedProcessUuid);
+
+    return execution?.executionSteps
+        ?.filter(
+            ({ processStepType, status, resultUuid }) =>
+                processStepType === ProcessStepType.CaseSaving && status === Status.Completed && resultUuid
+        )
+        .reduce<ProcessStepExecution | undefined>(
+            (latest, step) => (!latest || stepStartTime(step) >= stepStartTime(latest) ? step : latest),
+            undefined
+        )?.resultUuid;
+}

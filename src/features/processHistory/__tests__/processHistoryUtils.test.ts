@@ -7,7 +7,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { IntlShape } from 'react-intl';
-import { processResultsColumnsDefinition } from 'features/processHistory/processHistoryUtils';
+import { getCaseSavingResultUuid, processResultsColumnsDefinition } from 'features/processHistory/processHistoryUtils';
+import { ProcessStepType, Status } from 'shared/api/snapshot-refiner-api';
 
 const intlMock = {
     formatMessage: ({ id }: { id: string }) => id,
@@ -121,5 +122,45 @@ describe('processResultsColumnsDefinition', () => {
 
         params({ data: { processUuid: 'process-1', caseName: 'Case 1' } }).onProcessSummaryClick('process-1');
         expect(onProcessSummaryClick).toHaveBeenCalledWith('process-1');
+    });
+});
+
+describe('getCaseSavingResultUuid', () => {
+    const caseSaving = (resultUuid: string | undefined, startedAt: string, status = Status.Completed) => ({
+        processStepType: ProcessStepType.CaseSaving,
+        status,
+        resultUuid,
+        startedAt,
+    });
+
+    it('returns the most recently started completed case saving result, like the server result case', () => {
+        const executions = [
+            {
+                processUuid: 'process-1',
+                executionSteps: [
+                    caseSaving('final', '2026-01-01T10:05:00Z'),
+                    caseSaving('diagnostic', '2026-01-01T10:01:00Z'),
+                    caseSaving('failed', '2026-01-01T10:09:00Z', Status.Failed),
+                    caseSaving(undefined, '2026-01-01T10:08:00Z'),
+                    {
+                        processStepType: ProcessStepType.LoadFlow,
+                        status: Status.Completed,
+                        resultUuid: 'load-flow',
+                        startedAt: '2026-01-01T10:10:00Z',
+                    },
+                ],
+            },
+        ];
+
+        expect(getCaseSavingResultUuid(executions, 'process-1')).toBe('final');
+    });
+
+    it('returns undefined when the process is unknown or saved no case', () => {
+        const executions = [
+            { processUuid: 'process-1', executionSteps: [caseSaving('r', '2026-01-01T10:00:00Z', Status.Failed)] },
+        ];
+
+        expect(getCaseSavingResultUuid(executions, 'process-1')).toBeUndefined();
+        expect(getCaseSavingResultUuid(executions, 'process-2')).toBeUndefined();
     });
 });

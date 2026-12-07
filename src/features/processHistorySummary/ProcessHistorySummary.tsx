@@ -6,13 +6,16 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
+import { FileDownload } from '@mui/icons-material';
 import { Alert, Box, Breadcrumbs, Button, Link, Stack, Typography } from '@mui/material';
 import { useSnackMessage } from '@gridsuite/commons-ui';
 import { useCallback } from 'react';
 import { FormattedDate, FormattedMessage } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { APP_PATHS } from '../../app/router/app-paths';
-import { useGetProcessSummaryQuery } from '../../shared/api/snapshot-refiner-api';
+import { Status, useGetProcessSummaryQuery } from '../../shared/api/snapshot-refiner-api';
+import { DownloadCaseDialog } from '../processHistory/components/DownloadCaseDialog';
+import { useDownloadCase } from '../processHistory/hooks/use-download-case';
 import { Loader } from '../../shared/ui/Loader';
 import { useProcessDeletedListener } from './hooks/use-process-deleted-listener';
 import ProcessOutcomeSummary from './components/ProcessOutcomeSummary';
@@ -23,6 +26,7 @@ function ProcessHistorySummary({ processId }: Readonly<{ processId?: string }>) 
     const { snackInfo } = useSnackMessage();
     const summaryQuery = useGetProcessSummaryQuery({ processUuid: processId ?? '' }, { skip: !processId });
     const summary = summaryQuery.currentData;
+    const { processToDownload, openDownloadDialog, closeDownloadDialog, onDownloadCase } = useDownloadCase();
 
     const onProcessDeleted = useCallback(() => {
         snackInfo({ headerId: 'processSummary.deleted' });
@@ -73,9 +77,30 @@ function ProcessHistorySummary({ processId }: Readonly<{ processId?: string }>) 
         return (
             <Stack spacing={3} sx={{ minWidth: 0, mt: 3 }}>
                 <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="h4" component="h1" sx={{ overflowWrap: 'anywhere' }}>
-                        {summary.caseName || <FormattedMessage id="processSummary.unnamedCase" />}
-                    </Typography>
+                    <Stack
+                        direction="row"
+                        spacing={2}
+                        sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}
+                    >
+                        <Typography variant="h4" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                            {summary.caseName || <FormattedMessage id="processSummary.unnamedCase" />}
+                        </Typography>
+                        <Button
+                            variant="outlined"
+                            startIcon={<FileDownload />}
+                            disabled={summary.status !== Status.Completed || !summary.resultCaseUuid}
+                            onClick={() =>
+                                openDownloadDialog({
+                                    processUuid: summary.processUuid,
+                                    caseName: summary.caseName ?? '',
+                                    resultCaseUuid: summary.resultCaseUuid,
+                                })
+                            }
+                            sx={{ flexShrink: 0 }}
+                        >
+                            <FormattedMessage id="DownloadCase" />
+                        </Button>
+                    </Stack>
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 4, rowGap: 1, mt: 2 }}>
                         {isValidDate(summary.startedAt) && (
                             <Box>
@@ -128,6 +153,14 @@ function ProcessHistorySummary({ processId }: Readonly<{ processId?: string }>) 
                 </Box>
             </Stack>
             {renderContent()}
+            {processToDownload && (
+                <DownloadCaseDialog
+                    open
+                    processToDownload={processToDownload}
+                    onClose={closeDownloadDialog}
+                    onDownload={onDownloadCase}
+                />
+            )}
         </Stack>
     );
 }

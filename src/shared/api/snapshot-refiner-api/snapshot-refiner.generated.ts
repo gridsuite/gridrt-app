@@ -101,26 +101,43 @@ export type ProcessExecution = {
   executionSteps?: ProcessStepExecution[];
 };
 export type DefinitiveFailure = {
+  /** Stage at which the process failed */
   stage: Stage;
+  /** Failure reason */
   reason?: Reason;
   /** 1-based ordinal among recorded steps of the same computation type; applies only to state estimation and load flow */
   attempt?: number;
 };
 export type QualityIndicator = {
+  /** Quality criterion type */
   type: Type;
+  /** Quality criterion value */
   value: number;
+  /** Quality criterion threshold */
   threshold: number;
 };
 export type ProcessExecutionSummary = {
+  /** Process id */
   processUuid: string;
+  /** Case name */
   caseName?: string;
+  /** UUID of the result case */
+  resultCaseUuid?: string;
+  /** Process execution status */
   status: Status;
+  /** Process execution started at */
   startedAt: string;
+  /** Process execution completed at */
   completedAt?: string;
+  /** Process business outcome */
   outcome: Outcome;
+  /** Definitive failure details; present only when the outcome is KO */
   definitiveFailure?: DefinitiveFailure;
+  /** Computations that failed before succeeding on a later attempt */
   recoveredLimitations: Limitation[];
+  /** Quality indicators of the last state estimation */
   qualityIndicators: QualityIndicator[];
+  /** Whether all computation results and quality data were available to assess the process */
   limitationsComplete: boolean;
 };
 export type ChainEntry = {

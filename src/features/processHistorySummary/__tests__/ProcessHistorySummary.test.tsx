@@ -14,17 +14,45 @@ import messages from 'shared/translations/en/common.json';
 import { server } from 'test-utils/msw/server';
 import { createTestContext } from 'test-utils/create-test-context';
 import { invalidateProcessExecution } from 'shared/api/snapshot-refiner-api';
+import type { ComponentProps } from 'react';
+import type { DownloadCaseDialog } from 'features/processHistory/components/DownloadCaseDialog';
 import ProcessHistorySummary from '../ProcessHistorySummary';
 
 const mocks = vi.hoisted(() => ({
     snackInfo: vi.fn(),
+    snackSuccess: vi.fn(),
+    snackError: vi.fn(),
+    downloadResultCase: vi.fn(),
+    duplicateExistingCase: vi.fn(),
+    downloadDialogProps: null as ComponentProps<typeof DownloadCaseDialog> | null,
     listenedProcessId: undefined as string | undefined,
     onDeleted: undefined as (() => void) | undefined,
 }));
 
 vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@gridsuite/commons-ui')>()),
-    useSnackMessage: () => ({ snackInfo: mocks.snackInfo }),
+    useSnackMessage: () => ({
+        snackInfo: mocks.snackInfo,
+        snackSuccess: mocks.snackSuccess,
+        snackError: mocks.snackError,
+    }),
+}));
+
+vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('shared/api/snapshot-refiner-api')>()),
+    useDownloadResultCaseMutation: () => [mocks.downloadResultCase],
+}));
+
+vi.mock('shared/api/explore-api', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('shared/api/explore-api')>()),
+    useDuplicateExistingCaseMutation: () => [mocks.duplicateExistingCase],
+}));
+
+vi.mock('features/processHistory/components/DownloadCaseDialog', () => ({
+    DownloadCaseDialog: (props: ComponentProps<typeof DownloadCaseDialog>) => {
+        mocks.downloadDialogProps = props;
+        return <div data-testid="download-dialog" />;
+    },
 }));
 
 vi.mock('features/processHistorySummary/hooks/use-process-deleted-listener', () => ({
@@ -82,6 +110,7 @@ function renderSummary(path = '/process-history/process-123') {
 const successfulSummary = {
     processUuid: 'process-123',
     caseName: 'Test case',
+    resultCaseUuid: 'result-case-1',
     status: 'COMPLETED',
     startedAt: '2026-01-01T10:00:00Z',
     completedAt: '2026-01-01T10:00:01.001Z',
@@ -97,6 +126,7 @@ describe('ProcessHistorySummary', () => {
         vi.clearAllMocks();
         mocks.listenedProcessId = undefined;
         mocks.onDeleted = undefined;
+        mocks.downloadDialogProps = null;
     });
 
     it('loads only the summary, renders metadata and outcome details', async () => {
@@ -272,5 +302,91 @@ describe('ProcessHistorySummary', () => {
         expect(screen.getByText('Process history table')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Back' }));
         expect(screen.getByText('Previous page')).toBeInTheDocument();
+    });
+
+    describe('download case', () => {
+        const downloadButton = () => screen.findByRole('button', { name: messages.DownloadCase });
+
+        it.each([
+            ['the process is still running', { status: 'RUNNING', outcome: 'RUNNING' }],
+            ['the process failed', { status: 'FAILED', outcome: 'KO' }],
+            ['the process saved no result case', { resultCaseUuid: undefined }],
+        ])('disables the button when %s', async (_, override) => {
+            server.use(
+                http.get(summaryUrl('process-123'), () => HttpResponse.json({ ...successfulSummary, ...override }))
+            );
+            renderSummary();
+
+            expect(await downloadButton()).toBeDisabled();
+        });
+
+        it('opens the dialog with the case name and result case of the summary', async () => {
+            server.use(http.get(summaryUrl('process-123'), () => HttpResponse.json(successfulSummary)));
+            renderSummary();
+
+            expect(screen.queryByTestId('download-dialog')).not.toBeInTheDocument();
+            fireEvent.click(await downloadButton());
+
+            expect(screen.getByTestId('download-dialog')).toBeInTheDocument();
+            expect(mocks.downloadDialogProps?.processToDownload).toEqual({
+                processUuid: 'process-123',
+                caseName: 'Test case',
+                resultCaseUuid: 'result-case-1',
+            });
+            act(() => mocks.downloadDialogProps?.onClose());
+            expect(screen.queryByTestId('download-dialog')).not.toBeInTheDocument();
+        });
+
+        it('downloads the result case locally', async () => {
+            mocks.downloadResultCase.mockReturnValue({ unwrap: () => Promise.resolve('My case.xiidm') });
+            server.use(http.get(summaryUrl('process-123'), () => HttpResponse.json(successfulSummary)));
+            renderSummary();
+            fireEvent.click(await downloadButton());
+
+            await act(async () => {
+                await mocks.downloadDialogProps?.onDownload(
+                    {},
+                    { fileName: 'My case', exportToGridExplore: false, selectedFormat: '', selectedCompression: '' }
+                );
+            });
+
+            expect(mocks.downloadResultCase).toHaveBeenCalledWith({
+                processUuid: 'process-123',
+                fileNameInput: 'My case',
+            });
+            expect(mocks.duplicateExistingCase).not.toHaveBeenCalled();
+            expect(mocks.snackSuccess).toHaveBeenCalledOnce();
+            expect(screen.queryByTestId('download-dialog')).not.toBeInTheDocument();
+        });
+
+        it('duplicates the result case of the summary in GridExplore', async () => {
+            mocks.duplicateExistingCase.mockReturnValue({ unwrap: () => Promise.resolve(undefined) });
+            server.use(http.get(summaryUrl('process-123'), () => HttpResponse.json(successfulSummary)));
+            renderSummary();
+            fireEvent.click(await downloadButton());
+
+            await act(async () => {
+                await mocks.downloadDialogProps?.onDownload(
+                    {},
+                    {
+                        fileName: 'My case',
+                        exportToGridExplore: true,
+                        parentDirectoryUuid: 'directory-1',
+                        description: 'Description',
+                        selectedFormat: '',
+                        selectedCompression: '',
+                    }
+                );
+            });
+
+            expect(mocks.duplicateExistingCase).toHaveBeenCalledWith({
+                sourceCaseUuid: 'result-case-1',
+                caseName: 'My case',
+                parentDirectoryUuid: 'directory-1',
+                description: 'Description',
+            });
+            expect(mocks.downloadResultCase).not.toHaveBeenCalled();
+            expect(mocks.snackSuccess).toHaveBeenCalledOnce();
+        });
     });
 });
