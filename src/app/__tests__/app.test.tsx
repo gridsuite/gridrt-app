@@ -7,19 +7,40 @@
 
 import { render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
-import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router';
-import { createTheme, CssBaseline, StyledEngineProvider, ThemeProvider } from '@mui/material';
+import { CssBaseline, StyledEngineProvider, ThemeProvider } from '@mui/material';
 import { it, expect, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { SnackbarProvider } from '@gridsuite/commons-ui';
+import {
+    DARK_THEME,
+    LANG_ENGLISH,
+    PARAM_DEVELOPER_MODE,
+    PARAM_LANGUAGE,
+    PARAM_THEME,
+    SnackbarProvider,
+} from '@gridsuite/commons-ui';
 import { server } from 'test-utils/msw/server';
+import { createTestContext } from 'test-utils/create-test-context';
+import { appMessages } from 'app/config/app-messages';
+import { getAppTheme } from 'app/config/app-theme';
 import App from '../App';
-import { store } from '../store/store';
 
 vi.mock('uuid', () => ({ v4: () => '00000000-0000-0000-0000-000000000000' }));
 
-it('renders', async () => {
+const userParameters: Record<string, string> = {
+    [PARAM_THEME]: DARK_THEME,
+    [PARAM_LANGUAGE]: LANG_ENGLISH,
+    [PARAM_DEVELOPER_MODE]: 'false',
+};
+
+vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@gridsuite/commons-ui')>()),
+    initializeAuthenticationProd: vi.fn().mockResolvedValue(null),
+    useNotificationsListener: vi.fn(),
+    fetchAppsMetadata: vi.fn().mockResolvedValue([]),
+}));
+
+it('renders the authenticated home route', async () => {
     server.use(
         http.get('*/env.json', () =>
             HttpResponse.json({
@@ -30,26 +51,31 @@ it('renders', async () => {
             HttpResponse.json({
                 deployVersion: 'test-version',
             })
+        ),
+        // User parameters loaded once logged in
+        http.get('*/config/v1/applications/*/parameters/:name', ({ params }) =>
+            HttpResponse.json({ name: params.name, value: userParameters[params.name as string] })
         )
     );
 
+    const { wrapper: StoreProvider } = createTestContext();
+
     render(
-        <IntlProvider locale="en">
+        <IntlProvider locale="en" messages={appMessages.en}>
             <BrowserRouter>
-                <Provider store={store}>
+                <StoreProvider>
                     <StyledEngineProvider injectFirst>
-                        <ThemeProvider theme={createTheme()}>
+                        <ThemeProvider theme={getAppTheme(DARK_THEME)}>
                             <SnackbarProvider hideIconVariant={false}>
                                 <CssBaseline />
                                 <App />
                             </SnackbarProvider>
                         </ThemeProvider>
                     </StyledEngineProvider>
-                </Provider>
+                </StoreProvider>
             </BrowserRouter>
         </IntlProvider>
     );
-    // single test on sidebar for now
-    const sideBar = await screen.findByRole('complementary');
-    expect(sideBar).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Connected' })).toBeVisible();
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
 });
