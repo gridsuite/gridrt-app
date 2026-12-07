@@ -37,6 +37,7 @@ vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@gridsuite/commons-ui')>()),
     initializeAuthenticationProd: vi.fn().mockResolvedValue(null),
     useNotificationsListener: vi.fn(),
+    fetchAppsMetadata: vi.fn().mockResolvedValue([]),
 }));
 
 it('renders the authenticated home route', async () => {
