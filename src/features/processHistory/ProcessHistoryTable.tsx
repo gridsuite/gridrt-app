@@ -54,6 +54,9 @@ const rowSelection: RowSelectionOptions<ProcessExecutionInfo> = {
     isRowSelectable: ({ data }) => data?.status !== Status.Running,
 };
 
+// clicks on these elements must not open the process summary
+const ROW_CLICK_IGNORED_SELECTOR = 'button, .ag-cell[col-id="actions"]';
+
 export default function ProcessHistoryTable({
     executions,
     isLoading,
@@ -116,6 +119,10 @@ export default function ProcessHistoryTable({
                 flexDirection: 'column',
                 height: '100%',
                 width: '100%',
+                // the whole row opens the process summary
+                '& .ag-row': {
+                    cursor: 'pointer',
+                },
                 '& .ag-selection-checkbox': {
                     visibility: hasSelection ? 'visible' : 'hidden',
                 },
@@ -166,6 +173,15 @@ export default function ProcessHistoryTable({
                     resizable: false,
                 }}
                 getRowId={({ data }) => data.processUuid}
+                onRowClicked={({ data, event }) => {
+                    // the action buttons (and the gaps between them, or disabled ones) handle their own clicks
+                    if ((event?.target as Element | null)?.closest(ROW_CLICK_IGNORED_SELECTOR)) {
+                        return;
+                    }
+                    if (data?.processUuid) {
+                        onProcessSummaryClick(data.processUuid);
+                    }
+                }}
                 onSelectionChanged={({ api }) => {
                     onSelectionChange(
                         api
