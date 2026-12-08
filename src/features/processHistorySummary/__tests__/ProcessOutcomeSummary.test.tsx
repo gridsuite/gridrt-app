@@ -125,10 +125,10 @@ describe.each(['en', 'fr'] as const)('Examples (%s)', (locale) => {
             'Failure of state estimation attempt 4',
             "Échec de l'estimation d'état à la tentative 4",
         ],
-        [Stage.LoadFlow, 2, 'Failure of the second load flow', 'Échec du deuxième calcul de load-flow'],
-        [Stage.LoadFlow, 1, 'Failure of the first load flow', 'Échec du premier calcul de load-flow'],
-        [Stage.LoadFlow, 3, 'Failure of the third load flow', 'Échec du troisième calcul de load-flow'],
-        [Stage.LoadFlow, 4, 'Failure of load flow attempt 4', 'Échec du calcul de load-flow à la tentative 4'],
+        [Stage.LoadFlow, 2, 'Failure of the second load flow', 'Échec du deuxième calcul de répartition'],
+        [Stage.LoadFlow, 1, 'Failure of the first load flow', 'Échec du premier calcul de répartition'],
+        [Stage.LoadFlow, 3, 'Failure of the third load flow', 'Échec du troisième calcul de répartition'],
+        [Stage.LoadFlow, 4, 'Failure of load flow attempt 4', 'Échec du calcul de répartition à la tentative 4'],
     ] as const)('localizes %s attempt %s', (stage, attempt, english, french) => {
         renderSummary(locale, {
             ...success,
@@ -142,7 +142,7 @@ describe.each(['en', 'fr'] as const)('Examples (%s)', (locale) => {
 
 describe.each(['en', 'fr'] as const)('Consistent process messages (%s)', (locale) => {
     it.each([
-        [Stage.LoadFlow, 'Failure of the load flow', 'Échec du calcul de load-flow'],
+        [Stage.LoadFlow, 'Failure of the load flow', 'Échec du calcul de répartition'],
         [Stage.FinalSave, 'Failure of snapshot saving', "Échec de l'enregistrement du point figé"],
         [Stage.NetworkModification, 'Failure of network modification', 'Échec de la modification du réseau'],
         [Stage.Unknown, 'The failed step could not be identified.', "L'étape en échec n'a pas pu être identifiée."],
@@ -180,7 +180,7 @@ describe.each(['en', 'fr'] as const)('Consistent process messages (%s)', (locale
         expect(
             screen.getByText(
                 locale === 'fr'
-                    ? "Après une première non-convergence du load-flow, des modifications de réseau spécifiques ont dû être appliquées et l'estimation d'état relancée."
+                    ? "Après une première non-convergence du calcul de répartition, des modifications de réseau spécifiques ont dû être appliquées et l'estimation d'état relancée."
                     : 'Because the first load flow did not converge, specific network modifications had to be applied and state estimation rerun.'
             )
         ).toBeInTheDocument();
