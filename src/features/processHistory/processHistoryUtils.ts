@@ -23,6 +23,7 @@ import { ProcessActionsCellRenderer } from './components/renderers/process-actio
 import { ProcessStepType, Status } from '../../shared/api/snapshot-refiner-api';
 import type { ProcessStepExecution } from '../../shared/api/snapshot-refiner-api';
 import type { ProcessExecutionInfo } from './model/process-execution-info';
+import { formatDuration } from '../processHistorySummary/processHistorySummaryUtils';
 
 const PROCESS_HISTORY_TABLE = 'processHistory';
 
@@ -158,11 +159,7 @@ export const processResultsColumnsDefinition = (
                 if (typeof value !== 'number' || !Number.isFinite(value)) {
                     return '-';
                 }
-                const totalSeconds = Math.ceil(Math.abs(value) / 1000);
-                const hours = Math.floor(totalSeconds / 3600);
-                const minutes = Math.floor((totalSeconds % 3600) / 60);
-                const seconds = totalSeconds % 60;
-                const duration = [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':');
+                const duration = formatDuration(value);
                 return value < 0 ? `-${duration}` : duration;
             },
         }),

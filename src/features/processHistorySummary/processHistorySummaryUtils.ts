@@ -9,14 +9,17 @@ export function isValidDate(value?: string): value is string {
     return Boolean(value && Number.isFinite(new Date(value).getTime()));
 }
 
-export function displayDuration(startedAt?: string, completedAt?: string): string | null {
-    if (!isValidDate(startedAt) || !isValidDate(completedAt)) return null;
-    const elapsed = new Date(completedAt).getTime() - new Date(startedAt).getTime();
-    if (elapsed < 0) return null;
-
+export function formatDuration(elapsed: number): string {
     const seconds = Math.ceil(elapsed / 1000);
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const remainingSeconds = seconds % 60;
     return [hours, minutes, remainingSeconds].map((part) => String(part).padStart(2, '0')).join(':');
+}
+
+export function displayDuration(startedAt?: string, completedAt?: string): string | null {
+    if (!isValidDate(startedAt) || !isValidDate(completedAt)) return null;
+    const elapsed = new Date(completedAt).getTime() - new Date(startedAt).getTime();
+    if (elapsed < 0) return null;
+    return formatDuration(elapsed);
 }
