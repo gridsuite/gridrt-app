@@ -29,7 +29,7 @@ import { AppRouter } from './router/AppRouter';
 import { useStableUserProfile } from '../features/authentication/hooks/use-stable-user-profile';
 import { AppLayout } from './layout/AppLayout';
 
-function App() {
+export default function App() {
     const userProfile = useStableUserProfile();
     const signInCallbackError = useAppSelector(selectSignInCallbackError);
     const authenticationRouterError = useAppSelector(selectAuthenticationRouterError);
@@ -105,4 +105,3 @@ function App() {
         </AppLayout>
     );
 }
-export default App;

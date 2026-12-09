@@ -15,7 +15,7 @@ import { createTestContext } from 'test-utils/create-test-context';
 import { server } from 'test-utils/msw/server';
 import { AppRouter } from '../AppRouter';
 
-vi.mock('../../pages/process-history/process-history-page', () => ({
+vi.mock('../../pages/ProcessHistoryPage', () => ({
     default: () => <div>Process history table</div>,
 }));
 

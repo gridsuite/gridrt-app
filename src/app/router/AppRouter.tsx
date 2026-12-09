@@ -10,9 +10,11 @@ import { Box, Typography } from '@mui/material';
 import { FormattedMessage } from 'react-intl';
 import { Routes, Route, Navigate, Outlet } from 'react-router';
 import { Loader } from 'shared/ui/Loader';
-import { Suspense } from 'react';
-import { processRoutes } from './routes/process-routes';
+import { lazy, Suspense } from 'react';
 import { APP_PATHS } from './app-paths';
+
+const ProcessHistoryPage = lazy(() => import('../pages/ProcessHistoryPage'));
+const ProcessHistorySummaryPage = lazy(() => import('../pages/ProcessHistorySummaryPage'));
 
 export function AppRouter() {
     return (
@@ -28,7 +30,10 @@ export function AppRouter() {
                         </Box>
                     }
                 />
-                <Route element={<Outlet />}>{processRoutes}</Route>
+                <Route element={<Outlet />}>
+                    <Route path={APP_PATHS.processHistory.root} element={<ProcessHistoryPage />} />
+                    <Route path={APP_PATHS.processHistory.summary(':id')} element={<ProcessHistorySummaryPage />} />
+                </Route>
                 <Route path={APP_PATHS.signInCallback} element={<Navigate replace to={getPreLoginPath() || '/'} />} />
                 <Route
                     path={APP_PATHS.logoutCallback}
