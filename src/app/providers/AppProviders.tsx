@@ -4,8 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-
-import { StyledEngineProvider, ThemeProvider, CssBaseline } from '@mui/material';
+import { PropsWithChildren } from 'react';
 import {
     CardErrorBoundary,
     getComputedLanguage,
@@ -16,18 +15,18 @@ import {
 } from '@gridsuite/commons-ui';
 import { IntlProvider } from 'react-intl';
 import { BrowserRouter } from 'react-router';
+import { CssBaseline, StyledEngineProvider, ThemeProvider } from '@mui/material';
 import { Provider } from 'react-redux';
-import { store } from 'app/store/store';
-import App from 'app/App';
-import { appMessages } from 'app/config/app-messages';
-import { getAppTheme } from 'app/config/app-theme';
-import { useGetConfigParameterWithFallback } from 'features/app-parameters/hooks/use-get-config-parameter-with-fallback';
-import { useNotificationsUrlGenerator } from 'shared/api/ws/use-notifications-url-generator';
+import { appMessages } from '../config/app-messages';
+import { useNotificationsUrlGenerator } from '../../shared/api/ws/use-notifications-url-generator';
+import { useGetConfigParameterWithFallback } from '../../features/app-parameters/hooks/use-get-config-parameter-with-fallback';
+import { getAppTheme } from '../config/app-theme';
 import { SnackRefRegisterer } from './SnackRefRegisterer';
+import { store } from '../store/store';
 
 const basename = new URL(document.querySelector('base')?.href ?? '').pathname;
 
-function AppProvidersWithStore() {
+export function AppProvidersWithoutStore({ children }: PropsWithChildren) {
     const { data: language } = useGetConfigParameterWithFallback(PARAM_LANGUAGE);
     const computedLanguage = getComputedLanguage(language);
     const { data: theme } = useGetConfigParameterWithFallback(PARAM_THEME);
@@ -43,9 +42,7 @@ function AppProvidersWithStore() {
                             <SnackRefRegisterer />
                             <CssBaseline enableColorScheme />
                             <CardErrorBoundary>
-                                <NotificationsProvider urls={urlMapper}>
-                                    <App />
-                                </NotificationsProvider>
+                                <NotificationsProvider urls={urlMapper}>{children}</NotificationsProvider>
                             </CardErrorBoundary>
                         </SnackbarProvider>
                     </ThemeProvider>
@@ -55,12 +52,10 @@ function AppProvidersWithStore() {
     );
 }
 
-function AppWrapper() {
+export default function AppProviders({ children }: PropsWithChildren) {
     return (
         <Provider store={store}>
-            <AppProvidersWithStore />
+            <AppProvidersWithoutStore>{children}</AppProvidersWithoutStore>
         </Provider>
     );
 }
-
-export default AppWrapper;
