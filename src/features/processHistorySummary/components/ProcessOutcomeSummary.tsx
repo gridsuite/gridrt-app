@@ -91,7 +91,19 @@ export default function ProcessOutcomeSummary({ summary }: Readonly<{ summary: P
     return (
         <Stack spacing={2}>
             <Alert severity="success">
-                <FormattedMessage id="processSummary.outcome.ok" />
+                <Stack spacing={0.5}>
+                    <Typography>
+                        <FormattedMessage id="processSummary.outcome.ok" />
+                    </Typography>
+                    {summary.qualityLevel != null && (
+                        <Typography variant="body2" color="text.secondary">
+                            <FormattedMessage
+                                id="processSummary.qualityLevel"
+                                values={{ qualityLevel: summary.qualityLevel }}
+                            />
+                        </Typography>
+                    )}
+                </Stack>
             </Alert>
             {(hasLimitations || !limitationsComplete) && (
                 <Stack spacing={1}>

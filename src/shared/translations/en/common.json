@@ -34,6 +34,7 @@
     "processSummary.unnamedCase": "Unnamed case",
     "processSummary.outcome.ok": "A snapshot could be generated.",
     "processSummary.outcome.ko": "No snapshot could be generated.",
+    "processSummary.qualityLevel": "State estimation quality level: {qualityLevel, number}",
     "processSummary.outcome.running": "Snapshot generation is still in progress.",
     "processSummary.outcome.unknown": "It could not be determined whether a snapshot was generated.",
     "processSummary.stage.NETWORK_MODIFICATION": "Network modification",

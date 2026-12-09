@@ -131,6 +131,8 @@ export type ProcessExecutionSummary = {
   completedAt?: string;
   /** Process business outcome */
   outcome: Outcome;
+  /** Quality Level; present only when final state estimation result is available */
+  qualityLevel?: number;
   /** Definitive failure details; present only when the outcome is KO */
   definitiveFailure?: DefinitiveFailure;
   /** Computations that failed before succeeding on a later attempt */

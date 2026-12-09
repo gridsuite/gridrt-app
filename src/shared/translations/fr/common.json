@@ -34,6 +34,7 @@
     "processSummary.unnamedCase": "Situation sans nom",
     "processSummary.outcome.ok": "Un point figé enrichi a pu être généré.",
     "processSummary.outcome.ko": "Aucun point figé enrichi n'a pu être généré.",
+    "processSummary.qualityLevel": "Niveau de qualité de l'estimation d'état : {qualityLevel, number}",
     "processSummary.outcome.running": "La génération du point figé enrichi est toujours en cours.",
     "processSummary.outcome.unknown": "Il n'a pas été possible de déterminer si un point figé enrichi a été généré.",
     "processSummary.stage.NETWORK_MODIFICATION": "Modification du réseau",

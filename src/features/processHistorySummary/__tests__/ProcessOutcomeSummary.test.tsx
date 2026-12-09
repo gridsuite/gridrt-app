@@ -269,6 +269,21 @@ describe.each(['en', 'fr'] as const)('Consistent process messages (%s)', (locale
         expect(screen.queryByText(messages['processSummary.noLimitations'])).not.toBeInTheDocument();
     });
 
+    it('shows the state estimation quality level in the success alert when available', () => {
+        renderSummary(locale, { ...success, qualityLevel: 7 });
+
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent(
+            locale === 'fr' ? "Niveau de qualité de l'estimation d'état : 7" : 'State estimation quality level: 7'
+        );
+    });
+
+    it('does not show a quality level when it is not available', () => {
+        renderSummary(locale, success);
+
+        expect(screen.queryByText(/quality level|Niveau de qualité/)).not.toBeInTheDocument();
+    });
+
     it('reports no limitations only for a complete assessment', () => {
         renderSummary(locale, success);
 
