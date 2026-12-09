@@ -8,16 +8,19 @@
 import 'typeface-roboto';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import './app/styles/index.css';
+import './index.css';
 import './configure-yup-init';
-import AppWrapper from './app/providers/AppProviders';
+import App from './app/App';
+import AppProviders from './app/providers/AppProviders';
 
 const container = document.getElementById('root');
 if (container) {
     const root = createRoot(container);
     root.render(
         <React.StrictMode>
-            <AppWrapper />
+            <AppProviders>
+                <App />
+            </AppProviders>
         </React.StrictMode>
     );
 } else {
