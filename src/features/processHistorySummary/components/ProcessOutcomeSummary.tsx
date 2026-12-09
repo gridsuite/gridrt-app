@@ -12,9 +12,6 @@ import { Outcome } from '../../../shared/api/snapshot-refiner-api';
 import type { ProcessExecutionSummary } from '../../../shared/api/snapshot-refiner-api';
 
 const qualityCriteria: Partial<Record<ProcessExecutionSummary['qualityIndicators'][number]['type'], string>> = {
-    INJ_PERDUES: 'processSummary.quality.criterion.lostInjections',
-    TELEMESURES_INV: 'processSummary.quality.criterion.invalidatedMeasurements',
-    TELEMESURES_CRIT: 'processSummary.quality.criterion.criticalMeasurements',
     ECARTS_HN: 'processSummary.quality.criterion.outOfBoundsGaps',
     NB_ITER: 'processSummary.quality.criterion.iterations',
     TRANSITS_PERDUS: 'processSummary.quality.criterion.lostFlows',

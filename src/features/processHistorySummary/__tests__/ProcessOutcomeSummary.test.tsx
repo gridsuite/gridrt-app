@@ -187,9 +187,6 @@ describe.each(['en', 'fr'] as const)('Consistent process messages (%s)', (locale
     });
 
     it.each([
-        [CriterionType.InjPerdues, 'too many lost injections', "trop d'injections perdues"],
-        [CriterionType.TelemesuresInv, 'too many invalidated measurements', 'trop de mesures invalidées'],
-        [CriterionType.TelemesuresCrit, 'too many critical measurements', 'trop de mesures critiques'],
         [CriterionType.EcartsHn, 'too many out-of-bounds gaps', "trop d'écarts hors limites"],
         [CriterionType.NbIter, 'too many iterations', "trop d'itérations"],
         [CriterionType.TransitsPerdus, 'too many lost flows', 'trop de transits perdus'],
@@ -209,21 +206,26 @@ describe.each(['en', 'fr'] as const)('Consistent process messages (%s)', (locale
         expect(screen.queryByText(messages['processSummary.noLimitations'])).not.toBeInTheDocument();
     });
 
-    it.each([CriterionType.Unknown, CriterionType.TauxObs, CriterionType.RedondanceAct, CriterionType.RedondanceRea])(
-        'marks unrendered API criterion %s as incomplete without inventing an explanation',
-        (type) => {
-            renderSummary(locale, {
-                ...success,
-                qualityIndicators: [{ type, value: 12, threshold: 10 }],
-            });
+    it.each([
+        CriterionType.Unknown,
+        CriterionType.TauxObs,
+        CriterionType.RedondanceAct,
+        CriterionType.RedondanceRea,
+        CriterionType.InjPerdues,
+        CriterionType.TelemesuresInv,
+        CriterionType.TelemesuresCrit,
+    ])('marks unrendered API criterion %s as incomplete without inventing an explanation', (type) => {
+        renderSummary(locale, {
+            ...success,
+            qualityIndicators: [{ type, value: 12, threshold: 10 }],
+        });
 
-            const messages = locale === 'fr' ? frMessages : enMessages;
-            expect(screen.getByText(messages['processSummary.outcome.ok'])).toBeInTheDocument();
-            expect(screen.getByText(messages['processSummary.limitationsIncomplete'])).toBeInTheDocument();
-            expect(screen.queryByText(messages['processSummary.noLimitations'])).not.toBeInTheDocument();
-            expect(screen.queryByText(/Poor data quality|Faible qualité des données/)).not.toBeInTheDocument();
-        }
-    );
+        const messages = locale === 'fr' ? frMessages : enMessages;
+        expect(screen.getByText(messages['processSummary.outcome.ok'])).toBeInTheDocument();
+        expect(screen.getByText(messages['processSummary.limitationsIncomplete'])).toBeInTheDocument();
+        expect(screen.queryByText(messages['processSummary.noLimitations'])).not.toBeInTheDocument();
+        expect(screen.queryByText(/Poor data quality|Faible qualité des données/)).not.toBeInTheDocument();
+    });
 
     it('retains supported quality indicators alongside an unrendered API criterion', () => {
         renderSummary(locale, {

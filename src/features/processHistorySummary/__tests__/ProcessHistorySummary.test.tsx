@@ -117,7 +117,7 @@ const successfulSummary = {
     outcome: 'OK',
     definitiveFailure: null,
     recoveredLimitations: ['STATE_ESTIMATION', 'LOAD_FLOW'],
-    qualityIndicators: [{ type: 'INJ_PERDUES', value: 2, threshold: 1 }],
+    qualityIndicators: [{ type: 'ECARTS_HN', value: 2, threshold: 1 }],
     limitationsComplete: true,
 };
 
@@ -149,7 +149,7 @@ describe('ProcessHistorySummary', () => {
             screen.getByText(
                 (_, element) =>
                     element?.tagName === 'P' &&
-                    (element.textContent?.includes(messages['processSummary.quality.criterion.lostInjections']) ??
+                    (element.textContent?.includes(messages['processSummary.quality.criterion.outOfBoundsGaps']) ??
                         false)
             )
         ).toBeInTheDocument();
