@@ -26,7 +26,7 @@ import { store } from '../store/store';
 
 const basename = new URL(document.querySelector('base')?.href ?? '').pathname;
 
-export function AppProvidersWithoutStore({ children }: PropsWithChildren) {
+export function AppProvidersWithoutStore({ children }: Readonly<PropsWithChildren>) {
     const { data: language } = useGetConfigParameterWithFallback(PARAM_LANGUAGE);
     const computedLanguage = getComputedLanguage(language);
     const { data: theme } = useGetConfigParameterWithFallback(PARAM_THEME);
@@ -52,7 +52,7 @@ export function AppProvidersWithoutStore({ children }: PropsWithChildren) {
     );
 }
 
-export default function AppProviders({ children }: PropsWithChildren) {
+export default function AppProviders({ children }: Readonly<PropsWithChildren>) {
     return (
         <Provider store={store}>
             <AppProvidersWithoutStore>{children}</AppProvidersWithoutStore>
