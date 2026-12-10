@@ -5,19 +5,18 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { Alert, InputAdornment, Stack, TextField } from '@mui/material';
+import { InputAdornment, Stack, TextField } from '@mui/material';
 import { DriveFolderUpload as DriveFolderUploadIcon } from '@mui/icons-material';
 import { useRef, type ChangeEvent } from 'react';
 import { useIntl } from 'react-intl';
 
 export type CaseFileFieldProps = {
     file: File | null;
-    error: string | null;
     disabled?: boolean;
     onChange: (file: File | null) => void;
 };
 
-export function CaseFileField({ file, error, disabled, onChange }: Readonly<CaseFileFieldProps>) {
+export function CaseFileField({ file, disabled, onChange }: Readonly<CaseFileFieldProps>) {
     const intl = useIntl();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -46,7 +45,6 @@ export function CaseFileField({ file, error, disabled, onChange }: Readonly<Case
                 label={file ? importLabel : undefined}
                 placeholder={file ? undefined : importLabel}
                 value={file?.name ?? ''}
-                error={Boolean(error)}
                 disabled={disabled}
                 onClick={handleClick}
                 slotProps={{
@@ -62,11 +60,6 @@ export function CaseFileField({ file, error, disabled, onChange }: Readonly<Case
                 }}
             />
             <input ref={fileInputRef} type="file" hidden onChange={handleChange} data-testid="case-file-input" />
-            {error && (
-                <Alert severity="error" data-testid="case-file-error" sx={{ width: '100%' }}>
-                    {intl.formatMessage({ id: error })}
-                </Alert>
-            )}
         </Stack>
     );
 }
