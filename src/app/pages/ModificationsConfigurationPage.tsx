@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import ModificationsConfiguration from '../../../features/modificationsConfiguration/ModificationsConfiguration';
+import ModificationsConfiguration from '../../features/modificationsConfiguration/ModificationsConfiguration';
 
 export default function ModificationsConfigurationPage() {
     return <ModificationsConfiguration />;

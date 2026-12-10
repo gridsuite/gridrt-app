@@ -14,7 +14,7 @@ import { lazy, Suspense } from 'react';
 import { APP_PATHS } from './app-paths';
 
 const ProcessHistoryPage = lazy(() => import('../pages/ProcessHistoryPage'));
-const ModificationsConfigurationPage = lazy(() => import('../pages/modifications-configuration/modifications-configuration-page'));
+const ModificationsConfigurationPage = lazy(() => import('../pages/ModificationsConfigurationPage'));
 
 export function AppRouter() {
     return (
