@@ -48,6 +48,7 @@ If you are a developer and you want to update or enhance components used from th
 - **`npm run build`** - Builds the application. This automatically runs `npm run prebuild` first.
 - **`npm run prebuild`** - Runs linting and type checking before the build. This script is executed automatically by npm before `npm run build` and ensures that the build is not executed if linting or type checking fails. You do not need to call this manually unless you want to verify code quality without building.
 - **`npm run test`** - Runs tests with Vitest.
+- **`npm run test:run`** - Runs the Vitest suite once and exits.
 
 ## OpenAPI Code Generation
 
@@ -67,13 +68,13 @@ Do not manually modify generated files, as they are automatically generated and 
 The `tsconfig.json` file defines the application TypeScript configuration used by Vite, Vitest, ESLint, and Prettier.
 Some property values have been changed to meet the project needs, such as `target`, `baseUrl`, and module resolution.
 
-## RTK Query invalidation on WebSocket disconnection
+## WebSocket notifications and RTK Query invalidation
 
-When a WebSocket reconnects, the app invalidates the tagged RTK Query requests associated with that WebSocket, as notifications may have been missed.
+The app handles CONFIG and RT notifications separately. On the CONFIG channel, parameter notifications invalidate queries for the named parameter, and reconnecting invalidates all config queries because notifications may have been missed.
 
-Each WebSocket invalidates only its associated queries (snapshot-refiner). Untagged queries are not affected.
+On the RT channel, process execution updates invalidate the process execution list and, when an execution ID is present, that execution's query. Reconnecting invalidates all snapshot-refiner queries. If the RT connection is disconnected, the top bar shows a refresh action that also invalidates all snapshot-refiner queries.
 
-**Important:** When adding a new WebSocket connection, update `useGlobalInvalidationListener` to handle its associated tags and include its invalidation in the manual refresh.
+When adding or changing notification handling, update the listener for the relevant channel and its associated query invalidation behavior.
 
 ## License Headers and Dependencies Checking
 

@@ -6,7 +6,8 @@
  */
 
 import { NotificationsUrlKeys, useNotificationsListener } from '@gridsuite/commons-ui';
-import { invalidateConfigQueries } from 'shared/api/config-api';
+import { invalidateAllConfigQueries, invalidateConfigQueries } from 'shared/api/config-api';
+import { useCallback } from 'react';
 import { useAppDispatch } from '../store/store';
 
 type ConfigNotificationData = {
@@ -25,7 +26,10 @@ export const useAppParametersInvalidationListener = () => {
         }
     };
 
+    const invalidateAll = useCallback(() => invalidateAllConfigQueries(dispatch), [dispatch]);
+
     useNotificationsListener(NotificationsUrlKeys.CONFIG, {
         listenerCallbackMessage: invalidateAppParameter,
+        listenerCallbackOnReopen: invalidateAll,
     });
 };
