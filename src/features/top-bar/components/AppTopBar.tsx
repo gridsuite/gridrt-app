@@ -31,7 +31,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
     // each page is only available in its corresponding mode
     useEffect(() => {
         if (
-            (!isSandboxMode && location.pathname.startsWith(APP_PATHS.processHistory)) ||
+            (!isSandboxMode && location.pathname.startsWith(APP_PATHS.processHistory.root)) ||
             (isSandboxMode && location.pathname.startsWith(APP_PATHS.modificationsConfiguration))
         ) {
             navigate(APP_PATHS.home, { replace: true });

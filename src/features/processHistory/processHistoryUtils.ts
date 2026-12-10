@@ -20,7 +20,10 @@ import { IntlShape } from 'react-intl';
 import { ProcessDateCellRenderer } from './components/renderers/process-date-cell-renderer';
 import { ProcessStatusCellRenderer } from './components/renderers/process-status-cell-renderer';
 import { ProcessActionsCellRenderer } from './components/renderers/process-actions-cell-renderer';
-import { Status } from '../../shared/api/snapshot-refiner-api';
+import { ProcessStepType, Status } from '../../shared/api/snapshot-refiner-api';
+import type { ProcessStepExecution } from '../../shared/api/snapshot-refiner-api';
+import type { ProcessExecutionInfo } from './model/process-execution-info';
+import { formatDuration } from '../processHistorySummary/processHistorySummaryUtils';
 
 const PROCESS_HISTORY_TABLE = 'processHistory';
 
@@ -55,6 +58,7 @@ export const processResultsColumnsDefinition = (
     intl: IntlShape,
     getEnumLabel: (value: string) => string, // Used for translation of enum values in the filter
     onDownloadClick: (processUuid: string, caseName: string) => void,
+    onProcessSummaryClick: (processUuid: string) => void,
     onDeleteProcess?: (processUuid: string) => void
 ): ColDef[] => {
     const sortParams = PROCESS_HISTORY_SORT_PARAMS;
@@ -155,11 +159,7 @@ export const processResultsColumnsDefinition = (
                 if (typeof value !== 'number' || !Number.isFinite(value)) {
                     return '-';
                 }
-                const totalSeconds = Math.ceil(Math.abs(value) / 1000);
-                const hours = Math.floor(totalSeconds / 3600);
-                const minutes = Math.floor((totalSeconds % 3600) / 60);
-                const seconds = totalSeconds % 60;
-                const duration = [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':');
+                const duration = formatDuration(value);
                 return value < 0 ? `-${duration}` : duration;
             },
         }),
@@ -168,9 +168,9 @@ export const processResultsColumnsDefinition = (
             headerName: intl.formatMessage({ id: 'Actions' }),
             colId: 'actions',
             field: 'actions',
-            // wide enough to display the "Actions" header without truncation
-            minWidth: 112,
-            maxWidth: 112,
+            // wide enough to display the "Actions" column without truncation
+            minWidth: 142,
+            maxWidth: 142,
             // the actions depend on the status: the cell is only refreshed by the grid when its value changes
             valueGetter: (params) => params.data?.status,
             cellRenderer: ProcessActionsCellRenderer,
@@ -180,8 +180,32 @@ export const processResultsColumnsDefinition = (
                 caseName: params.data.caseName ?? params.data.caseUuid,
                 onDownloadClick,
                 onDeleteProcess,
+                onProcessSummaryClick,
             }),
             sortable: false,
         }),
     ];
 };
+
+const stepStartTime = (step: ProcessStepExecution) => (step.startedAt ? new Date(step.startedAt).getTime() : -Infinity);
+
+/**
+ * Same rule as the server's result case: a process can save several cases (e.g. diagnostic saves),
+ * the most recently started completed one holds the final network.
+ */
+export function getCaseSavingResultUuid(
+    executions: ProcessExecutionInfo[],
+    selectedProcessUuid: string
+): string | undefined {
+    const execution = executions.find(({ processUuid }) => processUuid === selectedProcessUuid);
+
+    return execution?.executionSteps
+        ?.filter(
+            ({ processStepType, status, resultUuid }) =>
+                processStepType === ProcessStepType.CaseSaving && status === Status.Completed && resultUuid
+        )
+        .reduce<ProcessStepExecution | undefined>(
+            (latest, step) => (!latest || stepStartTime(step) >= stepStartTime(latest) ? step : latest),
+            undefined
+        )?.resultUuid;
+}

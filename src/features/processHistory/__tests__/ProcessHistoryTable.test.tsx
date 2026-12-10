@@ -38,6 +38,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -67,6 +68,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -100,6 +102,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -118,6 +121,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -137,6 +141,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={vi.fn()}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -159,6 +164,7 @@ describe('ProcessHistoryTable selection', () => {
                     onSelectionChange={onSelectionChange}
                     onDeleteProcess={vi.fn()}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -169,5 +175,84 @@ describe('ProcessHistoryTable selection', () => {
             } as never)
         );
         expect(onSelectionChange).toHaveBeenCalledWith(['process-1']);
+    });
+});
+
+describe('ProcessHistoryTable row click', () => {
+    const renderTable = (onProcessSummaryClick = vi.fn()) => {
+        render(
+            <IntlProvider locale="en" messages={messages}>
+                <ProcessHistoryTable
+                    executions={[{ processUuid: 'process-1' }]}
+                    isLoading={false}
+                    gridRef={createRef<AgGridReact>()}
+                    onSelectionChange={vi.fn()}
+                    onDeleteProcess={vi.fn()}
+                    onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={onProcessSummaryClick}
+                />
+            </IntlProvider>
+        );
+        return onProcessSummaryClick;
+    };
+
+    // builds a cell of the given column containing the given inner element, and returns the clicked target
+    const makeCellTarget = (colId: string, innerHtml = '<span>value</span>') => {
+        const cell = document.createElement('div');
+        cell.className = 'ag-cell';
+        cell.setAttribute('col-id', colId);
+        cell.innerHTML = innerHtml;
+        return cell.firstElementChild as Element;
+    };
+
+    const clickRow = (target: Element | null, ...data: [unknown?]) =>
+        act(() =>
+            captured.props?.onRowClicked?.({
+                data: data.length ? data[0] : { processUuid: 'process-1' },
+                event: { target },
+            } as never)
+        );
+
+    it('shows a pointer cursor on rows', () => {
+        renderTable();
+
+        expect(document.head.textContent).toContain('.ag-row{cursor:pointer;}');
+    });
+
+    it('opens the process summary when a cell of the row is clicked', () => {
+        const onProcessSummaryClick = renderTable();
+
+        clickRow(makeCellTarget('caseName'));
+
+        expect(onProcessSummaryClick).toHaveBeenCalledTimes(1);
+        expect(onProcessSummaryClick).toHaveBeenCalledWith('process-1');
+    });
+
+    it('does not open the process summary when an action button is clicked', () => {
+        const onProcessSummaryClick = renderTable();
+
+        // click on the icon inside the button, as a real click would target it
+        clickRow(makeCellTarget('actions', '<button><svg></svg></button>').firstElementChild);
+        clickRow(makeCellTarget('actions', '<button></button>'));
+
+        expect(onProcessSummaryClick).not.toHaveBeenCalled();
+    });
+
+    it('does not open the process summary when the actions cell is clicked outside a button', () => {
+        const onProcessSummaryClick = renderTable();
+
+        // e.g. a disabled button (pointer-events: none) wrapped in its tooltip span
+        clickRow(makeCellTarget('actions', '<span></span>'));
+
+        expect(onProcessSummaryClick).not.toHaveBeenCalled();
+    });
+
+    it('does not open the process summary for a row without a process UUID', () => {
+        const onProcessSummaryClick = renderTable();
+
+        clickRow(makeCellTarget('caseName'), {});
+        clickRow(makeCellTarget('caseName'), undefined);
+
+        expect(onProcessSummaryClick).not.toHaveBeenCalled();
     });
 });

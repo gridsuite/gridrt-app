@@ -9,7 +9,7 @@ import { renderHook } from '@testing-library/react';
 import { NotificationsUrlKeys, useNotificationsListener } from '@gridsuite/commons-ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppParametersInvalidationListener } from 'app/notifications/use-app-parameters-invalidation-listener';
-import { invalidateConfigQueries } from 'shared/api/config-api';
+import { invalidateAllConfigQueries, invalidateConfigQueries } from 'shared/api/config-api';
 import { createTestContext } from 'test-utils/create-test-context';
 
 vi.mock('shared/api/config-api', async (importOriginal) => {
@@ -17,6 +17,7 @@ vi.mock('shared/api/config-api', async (importOriginal) => {
 
     return {
         ...actual,
+        invalidateAllConfigQueries: vi.fn(),
         invalidateConfigQueries: vi.fn(),
     };
 });
@@ -32,13 +33,16 @@ vi.mock('@gridsuite/commons-ui', async (importOriginal) => {
 
 describe('useAppParametersInvalidationListener', () => {
     let listenerCallbackMessage: ((event: MessageEvent) => void) | undefined;
+    let listenerCallbackOnReopen: (() => void) | undefined;
 
     beforeEach(() => {
         vi.clearAllMocks();
         listenerCallbackMessage = undefined;
+        listenerCallbackOnReopen = undefined;
 
         vi.mocked(useNotificationsListener).mockImplementation((_urlKey, options) => {
             listenerCallbackMessage = options.listenerCallbackMessage;
+            listenerCallbackOnReopen = options.listenerCallbackOnReopen;
         });
     });
 
@@ -50,8 +54,19 @@ describe('useAppParametersInvalidationListener', () => {
 
         expect(useNotificationsListener).toHaveBeenCalledWith(NotificationsUrlKeys.CONFIG, {
             listenerCallbackMessage: expect.any(Function),
+            listenerCallbackOnReopen: expect.any(Function),
         });
         expect(listenerCallbackMessage).toBeDefined();
+        expect(listenerCallbackOnReopen).toBeDefined();
+    });
+
+    it('invalidates all config queries when the notifications connection reopens', () => {
+        const { wrapper, store } = createTestContext();
+
+        renderHook(() => useAppParametersInvalidationListener(), { wrapper });
+        listenerCallbackOnReopen?.();
+
+        expect(invalidateAllConfigQueries).toHaveBeenCalledExactlyOnceWith(store.dispatch);
     });
 
     it('invalidates config queries when receiving a parameter name', () => {

@@ -20,7 +20,12 @@ interface NavBarTab {
 }
 
 const leftTabs: NavBarTab[] = [
-    { icon: <ListAlt />, labelId: 'topBar.processHistory', path: APP_PATHS.processHistory, sandboxMode: true },
+    {
+        icon: <ListAlt />,
+        labelId: 'topBar.processHistory',
+        path: APP_PATHS.processHistory.root,
+        sandboxMode: true,
+    },
     {
         icon: <Settings />,
         labelId: 'topBar.modificationsConfiguration',

@@ -8,6 +8,7 @@
 import { useCallback } from 'react';
 import { NotificationsUrlKeys, useNotificationsListener } from '@gridsuite/commons-ui';
 import {
+    invalidateAllSnapshotRefinerQueries,
     invalidateProcessExecution,
     invalidateProcessExecutionsLists,
     isProcessExecutionUpdateNotification,
@@ -31,7 +32,10 @@ export const useProcessInvalidationsListener = () => {
         [dispatch]
     );
 
+    const invalidateAll = useCallback(() => invalidateAllSnapshotRefinerQueries(dispatch), [dispatch]);
+
     useNotificationsListener(NotificationsUrlKeys.RT, {
         listenerCallbackMessage: invalidateProcess,
+        listenerCallbackOnReopen: invalidateAll,
     });
 };

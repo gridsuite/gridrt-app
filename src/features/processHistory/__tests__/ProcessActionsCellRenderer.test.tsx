@@ -23,6 +23,7 @@ describe('ProcessActionsCellRenderer', () => {
                     status={Status.Completed}
                     onDeleteProcess={onDeleteProcess}
                     onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
@@ -40,11 +41,50 @@ describe('ProcessActionsCellRenderer', () => {
                     caseName="Case"
                     status={Status.Completed}
                     onDownloadClick={onDownloadClick}
+                    onProcessSummaryClick={vi.fn()}
                 />
             </IntlProvider>
         );
 
         fireEvent.click(screen.getByRole('button', { name: 'Download case' }));
         expect(onDownloadClick).toHaveBeenCalledWith('process-1', 'Case');
+    });
+
+    it('calls the process summary callback with the row UUID', () => {
+        const onProcessSummaryClick = vi.fn();
+        render(
+            <IntlProvider locale="en" messages={messages}>
+                <ProcessActionsCellRenderer
+                    processUuid="process-1"
+                    caseName="Case"
+                    status={Status.Completed}
+                    onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={onProcessSummaryClick}
+                />
+            </IntlProvider>
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Process summary' }));
+        expect(onProcessSummaryClick).toHaveBeenCalledWith('process-1');
+    });
+
+    it('keeps the process summary action available while the process is running', () => {
+        const onProcessSummaryClick = vi.fn();
+        render(
+            <IntlProvider locale="en" messages={messages}>
+                <ProcessActionsCellRenderer
+                    processUuid="process-1"
+                    caseName="Case"
+                    status={Status.Running}
+                    onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={onProcessSummaryClick}
+                />
+            </IntlProvider>
+        );
+
+        const summaryButton = screen.getByRole('button', { name: 'Process summary' });
+        expect(summaryButton).toBeEnabled();
+        fireEvent.click(summaryButton);
+        expect(onProcessSummaryClick).toHaveBeenCalledWith('process-1');
     });
 });
