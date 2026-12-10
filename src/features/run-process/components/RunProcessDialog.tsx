@@ -48,7 +48,7 @@ function DialogCloseIconButton({ onClick }: Readonly<{ onClick: () => void }>) {
 
 export function RunProcessDialog({ open, onClose }: Readonly<RunProcessDialogProps>) {
     const intl = useIntl();
-    const { caseFile, fileError, canRun, run, reset, result, selectFile } = useRunProcess();
+    const { caseFile, canRun, run, reset, result, selectFile } = useRunProcess();
 
     return (
         <Dialog
@@ -92,12 +92,7 @@ export function RunProcessDialog({ open, onClose }: Readonly<RunProcessDialogPro
                     {/* overflow: visible avoids clipping the field's floating label; the doubled selector
                         overrides MUI's own `.MuiDialogTitle-root + &` padding-top: 0 rule. */}
                     <DialogContent sx={{ overflow: 'visible', '&.MuiDialogContent-root': { pt: '20px' } }}>
-                        <CaseFileField
-                            file={caseFile}
-                            error={fileError}
-                            disabled={result.isLoading}
-                            onChange={selectFile}
-                        />
+                        <CaseFileField file={caseFile} disabled={result.isLoading} onChange={selectFile} />
                     </DialogContent>
                     <DialogActions>
                         <Button onClick={onClose} disabled={result.isLoading} color="secondary" sx={ACTION_BUTTON_SX}>

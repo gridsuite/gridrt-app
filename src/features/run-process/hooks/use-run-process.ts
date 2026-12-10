@@ -7,22 +7,19 @@
 
 import { useState } from 'react';
 import { useRunSnapshotRefinerMutation } from 'shared/api/snapshot-refiner-api';
-import { isNetworkFile } from '../utils/network-file';
 
 export function useRunProcess() {
     const [caseFile, setCaseFile] = useState<File | null>(null);
-    const [fileError, setFileError] = useState<string | null>(null);
     const [runSnapshotRefiner, result] = useRunSnapshotRefinerMutation();
 
     const selectFile = (file: File | null) => {
         setCaseFile(file);
-        setFileError(file && !isNetworkFile(file) ? 'runProcess.noAvailableImporter' : null);
     };
 
-    const canRun = Boolean(caseFile) && !fileError;
+    const canRun = Boolean(caseFile);
 
     const run = async () => {
-        if (!caseFile || fileError) {
+        if (!caseFile) {
             return;
         }
         // errors surface via the global RTK Query error middleware (snackbar)
@@ -31,9 +28,8 @@ export function useRunProcess() {
 
     const reset = () => {
         setCaseFile(null);
-        setFileError(null);
         result.reset();
     };
 
-    return { caseFile, fileError, canRun, run, reset, result, selectFile };
+    return { caseFile, canRun, run, reset, result, selectFile };
 }
