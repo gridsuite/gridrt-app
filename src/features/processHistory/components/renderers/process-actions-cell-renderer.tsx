@@ -7,7 +7,7 @@
 
 import { FormattedMessage, useIntl } from 'react-intl';
 import { IconButton, Stack, Tooltip } from '@mui/material';
-import { Delete, FileDownload } from '@mui/icons-material';
+import { ArrowForwardIosOutlined, Delete, FileDownload } from '@mui/icons-material';
 import { Status } from '../../../../shared/api/snapshot-refiner-api';
 
 export type ProcessActionsCellRendererProps = {
@@ -16,6 +16,7 @@ export type ProcessActionsCellRendererProps = {
     caseName: string;
     onDeleteProcess?: (processUuid: string) => void;
     onDownloadClick: (processUuid: string, caseName: string) => void;
+    onProcessSummaryClick: (processUuid: string) => void;
 };
 
 export function ProcessActionsCellRenderer({
@@ -24,6 +25,7 @@ export function ProcessActionsCellRenderer({
     caseName,
     onDeleteProcess,
     onDownloadClick,
+    onProcessSummaryClick,
 }: Readonly<ProcessActionsCellRendererProps>) {
     const intl = useIntl();
 
@@ -55,6 +57,18 @@ export function ProcessActionsCellRenderer({
                         <FileDownload fontSize="small" />
                     </IconButton>
                 </span>
+            </Tooltip>
+            <Tooltip title={<FormattedMessage id="ProcessSummary" />}>
+                <IconButton
+                    className="process-summary-icon"
+                    size="small"
+                    aria-label={intl.formatMessage({ id: 'ProcessSummary' })}
+                    onClick={() => onProcessSummaryClick(processUuid)}
+                    // keep enough contrast on selected/hovered rows in light mode
+                    sx={(theme) => (theme.palette.mode === 'light' ? { color: theme.palette.text.secondary } : {})}
+                >
+                    <ArrowForwardIosOutlined fontSize="small" />
+                </IconButton>
             </Tooltip>
         </Stack>
     );

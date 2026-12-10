@@ -5,10 +5,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render as testingRender, screen, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ComponentProps } from 'react';
+import { MemoryRouter, useLocation } from 'react-router';
+import type { ComponentProps, ReactElement } from 'react';
 import messages from 'shared/translations/en/common.json';
 import ProcessHistory from '../ProcessHistory';
 import type ProcessHistoryTable from '../ProcessHistoryTable';
@@ -28,6 +29,20 @@ const mocks = vi.hoisted(() => ({
     downloadDialogProps: null as ComponentProps<typeof DownloadCaseDialog> | null,
 }));
 const deletedProcess = { caseDeletionStatus: 'SUCCESSFUL', reportDeletionStatus: 'NOTHING_TO_DELETE' };
+
+function LocationDisplay() {
+    const location = useLocation();
+    return <div data-testid="current-location">{location.pathname}</div>;
+}
+
+function render(ui: ReactElement) {
+    return testingRender(
+        <MemoryRouter>
+            {ui}
+            <LocationDisplay />
+        </MemoryRouter>
+    );
+}
 
 vi.mock('features/processHistory/hooks/use-process-list', () => ({
     useProcessResults: () => ({ executions: mocks.executions, isLoading: false }),
@@ -94,6 +109,17 @@ describe('ProcessHistory selection actions', () => {
 
         act(() => mocks.tableProps?.onSelectionChange([]));
         expect(screen.queryByText('Cancel')).not.toBeInTheDocument();
+    });
+
+    it('navigates to the summary page of the clicked process', () => {
+        render(
+            <IntlProvider locale="en" messages={messages}>
+                <ProcessHistory />
+            </IntlProvider>
+        );
+
+        act(() => mocks.tableProps?.onProcessSummaryClick('process-123'));
+        expect(screen.getByTestId('current-location')).toHaveTextContent('/process-history/process-123');
     });
 
     it('clears grid selection when Cancel is clicked', () => {

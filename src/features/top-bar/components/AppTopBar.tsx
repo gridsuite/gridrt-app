@@ -30,7 +30,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
 
     // the process history is only available in sandbox mode
     useEffect(() => {
-        if (!isSandboxMode && location.pathname.startsWith(APP_PATHS.processHistory)) {
+        if (!isSandboxMode && location.pathname.startsWith(APP_PATHS.processHistory.root)) {
             navigate(APP_PATHS.home, { replace: true });
         }
     }, [isSandboxMode, location.pathname, navigate]);

@@ -18,7 +18,9 @@ interface NavBarTab {
     path: string;
 }
 
-const leftTabs: NavBarTab[] = [{ icon: <ListAlt />, labelId: 'topBar.processHistory', path: APP_PATHS.processHistory }];
+const leftTabs: NavBarTab[] = [
+    { icon: <ListAlt />, labelId: 'topBar.processHistory', path: APP_PATHS.processHistory.root },
+];
 
 function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: string }) {
     const theme = useTheme();

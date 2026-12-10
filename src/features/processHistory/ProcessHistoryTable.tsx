@@ -33,6 +33,7 @@ type ProcessExecutionListProps = {
     onSelectionChange: (processUuids: string[]) => void;
     onDeleteProcess: (processUuid: string) => void;
     onDownloadClick: (processUuid: string, caseName: string) => void;
+    onProcessSummaryClick: (processUuid: string) => void;
 };
 
 // only what differs from AG Grid defaults (sortable, no filter), columns override what is specific to them
@@ -53,6 +54,9 @@ const rowSelection: RowSelectionOptions<ProcessExecutionInfo> = {
     isRowSelectable: ({ data }) => data?.status !== Status.Running,
 };
 
+// clicks on these elements must not open the process summary
+const ROW_CLICK_IGNORED_SELECTOR = 'button, .ag-cell[col-id="actions"]';
+
 export default function ProcessHistoryTable({
     executions,
     isLoading,
@@ -60,6 +64,7 @@ export default function ProcessHistoryTable({
     onSelectionChange,
     onDeleteProcess,
     onDownloadClick,
+    onProcessSummaryClick,
 }: Readonly<ProcessExecutionListProps>) {
     const theme = useTheme();
     const intl = useIntl();
@@ -96,8 +101,14 @@ export default function ProcessHistoryTable({
     );
 
     const columns = useMemo(() => {
-        return processResultsColumnsDefinition(intl, getEnumLabel, onDownloadClick, onDeleteProcess);
-    }, [intl, getEnumLabel, onDownloadClick, onDeleteProcess]);
+        return processResultsColumnsDefinition(
+            intl,
+            getEnumLabel,
+            onDownloadClick,
+            onProcessSummaryClick,
+            onDeleteProcess
+        );
+    }, [intl, getEnumLabel, onDownloadClick, onProcessSummaryClick, onDeleteProcess]);
 
     const hasSelection = (gridRef.current?.api?.getSelectedRows()?.length ?? 0) > 0;
 
@@ -108,6 +119,10 @@ export default function ProcessHistoryTable({
                 flexDirection: 'column',
                 height: '100%',
                 width: '100%',
+                // the whole row opens the process summary
+                '& .ag-row': {
+                    cursor: 'pointer',
+                },
                 '& .ag-selection-checkbox': {
                     visibility: hasSelection ? 'visible' : 'hidden',
                 },
@@ -129,9 +144,15 @@ export default function ProcessHistoryTable({
                 '& .process-delete-icon': {
                     visibility: 'hidden',
                 },
-                // row deletion is hidden while a selection exists
+                '& .process-summary-icon': {
+                    visibility: 'hidden',
+                },
+                // row deletion and process summary actions are hidden while a selection exists
                 ...(!hasSelection && {
                     '& .ag-row:hover .process-delete-icon, & .ag-row:has(:focus-visible) .process-delete-icon': {
+                        visibility: 'visible',
+                    },
+                    '& .ag-row:hover .process-summary-icon, & .ag-row:has(:focus-visible) .process-summary-icon': {
                         visibility: 'visible',
                     },
                 }),
@@ -152,6 +173,15 @@ export default function ProcessHistoryTable({
                     resizable: false,
                 }}
                 getRowId={({ data }) => data.processUuid}
+                onRowClicked={({ data, event }) => {
+                    // the action buttons (and the gaps between them, or disabled ones) handle their own clicks
+                    if ((event?.target as Element | null)?.closest(ROW_CLICK_IGNORED_SELECTOR)) {
+                        return;
+                    }
+                    if (data?.processUuid) {
+                        onProcessSummaryClick(data.processUuid);
+                    }
+                }}
                 onSelectionChanged={({ api }) => {
                     onSelectionChange(
                         api

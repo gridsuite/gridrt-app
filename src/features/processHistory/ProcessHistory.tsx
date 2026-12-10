@@ -5,54 +5,33 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { useCallback, useRef, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
-import { Box, Button, Stack, Typography } from '@mui/material';
 import { Close, Delete } from '@mui/icons-material';
+import { Box, Button, Stack, Typography } from '@mui/material';
+import { useCallback, useRef, useState } from 'react';
+import { FormattedMessage } from 'react-intl';
+import { useNavigate } from 'react-router';
 import type { AgGridReact } from 'ag-grid-react';
-import { NetworkExportInfos, snackWithFallback, useSnackMessage } from '@gridsuite/commons-ui';
-import {
-    ProcessStepType,
-    Status,
-    useDeleteProcessExecutionMutation,
-    useDownloadResultCaseMutation,
-} from '../../shared/api/snapshot-refiner-api';
+import { useDeleteProcessExecutionMutation } from '../../shared/api/snapshot-refiner-api';
 import { useProcessResults } from './hooks/use-process-list';
+import { useDownloadCase } from './hooks/use-download-case';
 import { ProcessHistorySortProvider } from './components/process-history-sort-provider';
 import { ProcessHistoryFilterProvider } from './components/process-history-filter-provider';
 import { DeleteProcessDialog } from './components/DeleteProcessDialog';
 import ProcessHistoryTable from './ProcessHistoryTable';
 import { DownloadCaseDialog } from './components/DownloadCaseDialog';
-import { useDuplicateExistingCaseMutation } from '../../shared/api/explore-api';
-import { ProcessExecutionInfo } from './model/process-execution-info';
-
-export type ProcessToDownload = {
-    processUuid: string;
-    caseName: string;
-};
-
-function getCaseSavingResultUuid(executions: ProcessExecutionInfo[], selectedProcessUuid: string): string | undefined {
-    const execution = executions.find(({ processUuid }) => processUuid === selectedProcessUuid);
-
-    return execution?.executionSteps?.find(({ processStepType, status }) => {
-        return processStepType === ProcessStepType.CaseSaving && status === Status.Completed;
-    })?.resultUuid;
-}
+import { APP_PATHS } from '../../app/router/app-paths';
+import { getCaseSavingResultUuid } from './processHistoryUtils';
 
 function ProcessHistory() {
+    const navigate = useNavigate();
     const { executions, isLoading } = useProcessResults();
     const [deleteProcess] = useDeleteProcessExecutionMutation();
-    const [downloadResultCase] = useDownloadResultCaseMutation();
-    const [duplicateExistingCase] = useDuplicateExistingCaseMutation();
-    const intl = useIntl();
-    const { snackInfo, snackSuccess, snackError } = useSnackMessage();
+    const { processToDownload, openDownloadDialog, closeDownloadDialog, onDownloadCase } = useDownloadCase();
     const gridRef = useRef<AgGridReact>(null);
-    const [processToDownload, setProcessToDownload] = useState<ProcessToDownload | null>(null);
     const [selectedProcesses, setSelectedProcesses] = useState<string[]>([]);
     const deletionTargets = useRef<string[]>([]);
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [downloadDialogOpen, setDownloadDialogOpen] = useState(false);
 
     const openDeleteDialog = useCallback((processUuids: string[] | string) => {
         let formattedProcessUuids: string[];
@@ -78,79 +57,19 @@ function ProcessHistory() {
         setIsDeleting(false);
     };
 
-    const openDownloadDialog = useCallback((processUuid: string, caseName: string) => {
-        setProcessToDownload({ processUuid, caseName });
-        setDownloadDialogOpen(true);
-    }, []);
+    const onDownloadClick = useCallback(
+        (processUuid: string, caseName: string) =>
+            openDownloadDialog({
+                processUuid,
+                caseName,
+                resultCaseUuid: getCaseSavingResultUuid(executions, processUuid),
+            }),
+        [executions, openDownloadDialog]
+    );
 
-    const closeDownloadDialog = useCallback(() => {
-        setDownloadDialogOpen(false);
-        setProcessToDownload(null);
-    }, []);
-
-    const onDownloadCase = useCallback(
-        async (_params: Record<string, any>, exportInfos: NetworkExportInfos) => {
-            if (!processToDownload) {
-                return;
-            }
-            const { processUuid } = processToDownload;
-            const { fileName, parentDirectoryUuid, description } = exportInfos;
-
-            closeDownloadDialog();
-
-            const startDownload = () => {
-                snackInfo({
-                    messageTxt: intl.formatMessage({ id: 'downloadCase.message.started' }, { fileName }),
-                });
-            };
-
-            if (exportInfos.exportToGridExplore) {
-                if (!parentDirectoryUuid) {
-                    snackWithFallback(
-                        snackError,
-                        new Error('A parent directory is required to download a case on GridExplore'),
-                        { headerId: 'downloadCase.message.failed' }
-                    );
-                    return;
-                }
-                const resultUuid = getCaseSavingResultUuid(executions, processUuid);
-                if (!resultUuid) {
-                    snackWithFallback(
-                        snackError,
-                        new Error(
-                            `No completed CASE_SAVING step with a resultUuid was found for process ${processUuid}`
-                        ),
-                        { headerId: 'downloadCase.message.failed' }
-                    );
-                    return;
-                }
-                startDownload();
-                await duplicateExistingCase({
-                    sourceCaseUuid: resultUuid,
-                    caseName: fileName,
-                    parentDirectoryUuid,
-                    description: description ?? '',
-                }).unwrap();
-            } else {
-                startDownload();
-                await downloadResultCase({ processUuid, fileNameInput: fileName }).unwrap();
-            }
-            snackSuccess({
-                messageTxt: intl.formatMessage({ id: 'downloadCase.message.succeeded' }, { fileName }),
-                persist: true,
-            });
-        },
-        [
-            processToDownload,
-            executions,
-            intl,
-            closeDownloadDialog,
-            downloadResultCase,
-            duplicateExistingCase,
-            snackError,
-            snackInfo,
-            snackSuccess,
-        ]
+    const onProcessSummaryClick = useCallback(
+        (processUuid: string) => navigate(APP_PATHS.processHistory.summary(processUuid)),
+        [navigate]
     );
 
     return (
@@ -200,7 +119,8 @@ function ProcessHistory() {
                         gridRef={gridRef}
                         onSelectionChange={setSelectedProcesses}
                         onDeleteProcess={openDeleteDialog}
-                        onDownloadClick={openDownloadDialog}
+                        onDownloadClick={onDownloadClick}
+                        onProcessSummaryClick={onProcessSummaryClick}
                     />
                     <DeleteProcessDialog
                         open={deleteDialogOpen}
@@ -209,9 +129,9 @@ function ProcessHistory() {
                         onConfirm={confirmDeletion}
                         isDeleting={isDeleting}
                     />
-                    {downloadDialogOpen && (
+                    {processToDownload && (
                         <DownloadCaseDialog
-                            open={downloadDialogOpen}
+                            open
                             processToDownload={processToDownload}
                             onClose={closeDownloadDialog}
                             onDownload={onDownloadCase}

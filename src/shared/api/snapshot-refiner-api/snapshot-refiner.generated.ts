@@ -16,6 +16,14 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    getProcessSummary: build.query<
+      GetProcessSummaryApiResponse,
+      GetProcessSummaryApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/process/${queryArg.processUuid}/summary`,
+      }),
+    }),
     getAllProcessExecutions: build.query<
       GetAllProcessExecutionsApiResponse,
       GetAllProcessExecutionsApiArg
@@ -36,6 +44,12 @@ export type DeleteProcessExecutionApiResponse =
   | /** status 200 All process execution data was successfully deleted across all servers */ ProcessExecution
   | /** status 207 Deletion request processed: one or more servers failed to delete the data */ ProcessExecution;
 export type DeleteProcessExecutionApiArg = {
+  /** Process execution UUID */
+  processUuid: string;
+};
+export type GetProcessSummaryApiResponse =
+  /** status 200 Process execution summary for given UUID */ ProcessExecutionSummary;
+export type GetProcessSummaryApiArg = {
   /** Process execution UUID */
   processUuid: string;
 };
@@ -86,6 +100,72 @@ export type ProcessExecution = {
   /** List of process execution steps */
   executionSteps?: ProcessStepExecution[];
 };
+export type DefinitiveFailure = {
+  /** Stage at which the process failed */
+  stage: Stage;
+  /** Failure reason */
+  reason?: Reason;
+  /** 1-based ordinal among recorded steps of the same computation type; applies only to state estimation and load flow */
+  attempt?: number;
+};
+export type QualityIndicator = {
+  /** Quality criterion type */
+  type: Type;
+  /** Quality criterion value */
+  value: number;
+  /** Quality criterion threshold */
+  threshold: number;
+};
+export type ProcessExecutionSummary = {
+  /** Process id */
+  processUuid: string;
+  /** Case name */
+  caseName?: string;
+  /** UUID of the result case */
+  resultCaseUuid?: string;
+  /** Process execution status */
+  status: Status;
+  /** Process execution started at */
+  startedAt: string;
+  /** Process execution completed at */
+  completedAt?: string;
+  /** Process business outcome */
+  outcome: Outcome;
+  /** Quality Level; present only when final state estimation result is available */
+  qualityLevel?: number;
+  /** Definitive failure details; present only when the outcome is KO */
+  definitiveFailure?: DefinitiveFailure;
+  /** Computations that failed before succeeding on a later attempt */
+  recoveredLimitations: Limitation[];
+  /** Quality indicators of the last state estimation */
+  qualityIndicators: QualityIndicator[];
+  /** Whether all computation results and quality data were available to assess the process */
+  limitationsComplete: boolean;
+};
+export type ChainEntry = {
+  "from-server"?: string;
+  "to-server"?: string;
+  method?: string;
+  path?: string;
+  timestamp?: string;
+};
+export type PowsyblWsProblemDetail = {
+  title?: string;
+  status?: number;
+  detail?: string;
+  server?: string;
+  businessErrorCode?: string;
+  businessErrorValues?: {
+    [key: string]: any;
+  };
+  timestamp?: string;
+  path?: string;
+  traceId?: string;
+  chain?: ChainEntry[];
+  properties?: {
+    [key: string]: any;
+  };
+};
 export enum CaseDeletionStatus {
   None = "NONE",
   Failed = "FAILED",
@@ -115,8 +195,43 @@ export enum ResultDeletionStatus {
   Successful = "SUCCESSFUL",
   NothingToDelete = "NOTHING_TO_DELETE",
 }
+export enum Outcome {
+  Running = "RUNNING",
+  Ok = "OK",
+  Ko = "KO",
+  Unknown = "UNKNOWN",
+}
+export enum Stage {
+  NetworkModification = "NETWORK_MODIFICATION",
+  StateEstimation = "STATE_ESTIMATION",
+  LoadFlow = "LOAD_FLOW",
+  FinalSave = "FINAL_SAVE",
+  Unknown = "UNKNOWN",
+}
+export enum Reason {
+  Divergence = "DIVERGENCE",
+  ComputationFailed = "COMPUTATION_FAILED",
+  TechnicalError = "TECHNICAL_ERROR",
+}
+export enum Limitation {
+  StateEstimation = "STATE_ESTIMATION",
+  LoadFlow = "LOAD_FLOW",
+}
+export enum Type {
+  Unknown = "UNKNOWN",
+  TauxObs = "TAUX_OBS",
+  RedondanceAct = "REDONDANCE_ACT",
+  RedondanceRea = "REDONDANCE_REA",
+  InjPerdues = "INJ_PERDUES",
+  TelemesuresInv = "TELEMESURES_INV",
+  TelemesuresCrit = "TELEMESURES_CRIT",
+  EcartsHn = "ECARTS_HN",
+  NbIter = "NB_ITER",
+  TransitsPerdus = "TRANSITS_PERDUS",
+}
 export const {
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
+  useGetProcessSummaryQuery,
   useGetAllProcessExecutionsQuery,
 } = injectedRtkApi;
