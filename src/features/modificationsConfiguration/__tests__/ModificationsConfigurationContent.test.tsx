@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@gridsuite/commons-ui', () => ({
     BASE_MODIFICATION_TABLE_COLUMNS: { NAME: { id: 'name' } },
     EquipmentType: { SUBSTATION: 'SUBSTATION' },
-    getEditableModificationDialogs: () => new Map([['SUBSTATION_CREATION', {}]]),
+    GetEditableModificationDialogs: () => new Map([['SUBSTATION_CREATION', {}]]),
     ModificationDialog: ({ onCreate }: { onCreate?: unknown }) => {
         mocks.dialogProps = { onCreate };
         return <div data-testid="modification-dialog" />;

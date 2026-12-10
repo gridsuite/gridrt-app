@@ -7,7 +7,7 @@
 
 import {
     BASE_MODIFICATION_TABLE_COLUMNS,
-    getEditableModificationDialogs,
+    GetEditableModificationDialogs,
     ModificationDialog,
     ModificationType,
     NameCellRenderer,
@@ -57,7 +57,7 @@ export default function ModificationsConfigurationContent({
     const intl = useIntl();
     const { snackSuccess } = useSnackMessage();
     const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
-    const editableModificationDialogs = useMemo(() => getEditableModificationDialogs(intl), [intl]);
+    const editableModificationDialogs = useMemo(() => GetEditableModificationDialogs(intl), [intl]);
     const [openNetworkModificationsMenu, setOpenNetworkModificationsMenu] = useState(false);
     const [newModificationType, setNewModificationType] = useState<ModificationType>();
     const newModificationDialog = newModificationType && editableModificationDialogs.get(newModificationType);
