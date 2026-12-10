@@ -5,48 +5,66 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlProvider } from 'react-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NotificationsUrlKeys, useNotificationsListener } from '@gridsuite/commons-ui';
 import { appMessages } from '../../../../app/config/app-messages';
-import { useGlobalInvalidationListener } from '../../../../app/notifications/use-global-invalidation-listener';
+import { createTestContext } from '../../../../test-utils/create-test-context';
+import { invalidateAllSnapshotRefinerQueries } from '../../../../shared/api/snapshot-refiner-api';
 import { WebSocketStatusActions } from '../WebSocketStatusActions';
 
-vi.mock('../../../../app/notifications/use-global-invalidation-listener', () => ({
-    useGlobalInvalidationListener: vi.fn(),
-}));
+vi.mock('@gridsuite/commons-ui', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@gridsuite/commons-ui')>();
+    return { ...actual, useNotificationsListener: vi.fn() };
+});
+
+vi.mock('../../../../shared/api/snapshot-refiner-api', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../../shared/api/snapshot-refiner-api')>();
+    return { ...actual, invalidateAllSnapshotRefinerQueries: vi.fn() };
+});
 
 describe('WebSocketStatusActions', () => {
-    it('renders nothing when websocket is connected', () => {
-        vi.mocked(useGlobalInvalidationListener).mockReturnValue({
-            isDisconnected: false,
-            refreshAllTaggedQueries: vi.fn(),
+    let listenerCallbackOnClose: (() => void) | undefined;
+    let listenerCallbackOnReopen: (() => void) | undefined;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        listenerCallbackOnClose = undefined;
+        listenerCallbackOnReopen = undefined;
+
+        vi.mocked(useNotificationsListener).mockImplementation((_urlKey, options) => {
+            listenerCallbackOnClose = options.listenerCallbackOnClose;
+            listenerCallbackOnReopen = options.listenerCallbackOnReopen;
         });
-
-        const { container } = render(
-            <IntlProvider locale="en" messages={appMessages.en}>
-                <WebSocketStatusActions />
-            </IntlProvider>
-        );
-
-        expect(container).toBeEmptyDOMElement();
     });
 
-    it('renders the refresh button and refreshes data on click when disconnected', async () => {
-        const user = userEvent.setup();
-        const refreshAllTaggedQueries = vi.fn();
-
-        vi.mocked(useGlobalInvalidationListener).mockReturnValue({
-            isDisconnected: true,
-            refreshAllTaggedQueries,
-        });
-
-        render(
+    const renderStatusActions = () => {
+        const { wrapper, store } = createTestContext();
+        const view = render(
             <IntlProvider locale="en" messages={appMessages.en}>
                 <WebSocketStatusActions />
-            </IntlProvider>
+            </IntlProvider>,
+            { wrapper }
         );
+        return { ...view, store };
+    };
+
+    it('renders nothing when websocket is connected', () => {
+        const { container } = renderStatusActions();
+
+        expect(container).toBeEmptyDOMElement();
+        expect(useNotificationsListener).toHaveBeenCalledWith(NotificationsUrlKeys.RT, {
+            listenerCallbackOnClose: expect.any(Function),
+            listenerCallbackOnReopen: expect.any(Function),
+        });
+    });
+
+    it('renders the refresh button when disconnected and refreshes data on click', async () => {
+        const user = userEvent.setup();
+        const { store } = renderStatusActions();
+        act(() => listenerCallbackOnClose?.());
 
         const button = screen.getByRole('button', { name: 'Refresh data' });
         expect(screen.getByTestId('SyncProblemIcon')).toBeInTheDocument();
@@ -55,6 +73,9 @@ describe('WebSocketStatusActions', () => {
         expect(await screen.findByRole('tooltip')).toHaveTextContent('Live updates unavailable');
 
         await user.click(button);
-        expect(refreshAllTaggedQueries).toHaveBeenCalledTimes(1);
+        expect(invalidateAllSnapshotRefinerQueries).toHaveBeenCalledExactlyOnceWith(store.dispatch);
+
+        act(() => listenerCallbackOnReopen?.());
+        expect(screen.queryByRole('button', { name: 'Refresh data' })).not.toBeInTheDocument();
     });
 });
