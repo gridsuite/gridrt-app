@@ -11,7 +11,7 @@ import { useCallback, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { useNavigate } from 'react-router';
 import type { AgGridReact } from 'ag-grid-react';
-import { useDeleteProcessExecutionMutation } from '../../shared/api/snapshot-refiner-api';
+import { ProcessType, useDeleteProcessExecutionMutation } from '../../shared/api/snapshot-refiner-api';
 import { useProcessResults } from './hooks/use-process-list';
 import { useDownloadCase } from './hooks/use-download-case';
 import { ProcessHistorySortProvider } from './components/process-history-sort-provider';
@@ -22,9 +22,13 @@ import { DownloadCaseDialog } from './components/DownloadCaseDialog';
 import { APP_PATHS } from '../../app/router/app-paths';
 import { getCaseSavingResultUuid } from './processHistoryUtils';
 
-function ProcessHistory() {
+type ProcessHistoryProps = {
+    processType: ProcessType;
+};
+
+function ProcessHistory({ processType }: ProcessHistoryProps) {
     const navigate = useNavigate();
-    const { executions, isLoading } = useProcessResults();
+    const { executions, isLoading } = useProcessResults(processType);
     const [deleteProcess] = useDeleteProcessExecutionMutation();
     const { processToDownload, openDownloadDialog, closeDownloadDialog, onDownloadCase } = useDownloadCase();
     const gridRef = useRef<AgGridReact>(null);
@@ -68,9 +72,12 @@ function ProcessHistory() {
     );
 
     const onProcessSummaryClick = useCallback(
-        (processUuid: string) => navigate(APP_PATHS.processHistory.summary(processUuid)),
-        [navigate]
+        (processUuid: string) => navigate(APP_PATHS.processHistory.summary(processUuid, processType)),
+        [navigate, processType]
     );
+
+    const processHistoryTitleKey =
+        processType === ProcessType.Auto ? 'topBar.processHistory.auto' : 'topBar.processHistory.manual';
 
     return (
         <ProcessHistorySortProvider>
@@ -88,7 +95,7 @@ function ProcessHistory() {
                                 // Small hack to avoid a glitch when selection happens
                             }
                             <Typography variant="h5">
-                                <FormattedMessage id="topBar.processHistory" />
+                                <FormattedMessage id={processHistoryTitleKey} />
                             </Typography>
                         </Box>
                         {selectedProcesses.length > 0 && (

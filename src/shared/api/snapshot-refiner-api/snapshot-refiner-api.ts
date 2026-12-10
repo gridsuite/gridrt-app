@@ -6,10 +6,12 @@
  */
 
 import { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
+import { ProcessType } from './snapshot-refiner.generated';
 
 export type RunSnapshotRefinerApiResponse = string;
 export type RunSnapshotRefinerApiArg = {
     caseFile: File;
+    processType: ProcessType;
 };
 
 export type DownloadResultCaseApiArg = {
@@ -20,12 +22,13 @@ export type DownloadResultCaseApiArg = {
 const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
     endpoints: (build) => ({
         runSnapshotRefiner: build.mutation<RunSnapshotRefinerApiResponse, RunSnapshotRefinerApiArg>({
-            query: ({ caseFile }) => {
+            query: ({ caseFile, processType }) => {
                 const formData = new FormData();
                 formData.append('caseFile', caseFile);
                 return {
                     url: '/v1/run',
                     method: 'POST',
+                    params: { processType },
                     body: formData,
                 };
             },

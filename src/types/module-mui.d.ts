@@ -20,7 +20,7 @@ declare module '@mui/material/styles' {
             theme: 'ag-theme-alpine' | 'ag-theme-alpine-dark';
         };
         topBar: {
-            defaultMode: { background: string };
+            autoMode: { background: string };
             sandboxMode: { background: string };
         };
     };

@@ -52,6 +52,7 @@ it('renders the authenticated home route', async () => {
                 deployVersion: 'test-version',
             })
         ),
+        http.get('*/api/gateway/snapshot-refiner/v1/process/', () => HttpResponse.json([])),
         // User parameters loaded once logged in
         http.get('*/config/v1/applications/*/parameters/:name', ({ params }) =>
             HttpResponse.json({ name: params.name, value: userParameters[params.name as string] })
@@ -76,6 +77,6 @@ it('renders the authenticated home route', async () => {
             </BrowserRouter>
         </IntlProvider>
     );
-    expect(await screen.findByRole('heading', { name: 'Connected' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Automatic process history' })).toBeVisible();
     expect(screen.getByRole('complementary')).toBeInTheDocument();
 });
