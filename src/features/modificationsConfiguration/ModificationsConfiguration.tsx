@@ -5,6 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { useSnackMessage } from '@gridsuite/commons-ui';
 import { Stack } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { ModificationTargetStep, useLazyGetConfigurationModificationsQuery } from 'shared/api/snapshot-refiner-api';
@@ -41,14 +42,17 @@ const modificationConfigurations = [
 ] satisfies ModificationConfigurationItem[];
 
 export default function ModificationsConfiguration() {
+    const { snackError } = useSnackMessage();
     const [selectedTargetStep, setSelectedTargetStep] = useState<ModificationTargetStep>(
         modificationConfigurations[0].id
     );
     const [loadModifications, { currentData, isFetching, isError }] = useLazyGetConfigurationModificationsQuery();
 
     useEffect(() => {
-        loadModifications({ targetStep: modificationConfigurations[0].id });
-    }, [loadModifications]);
+        loadModifications({ targetStep: modificationConfigurations[0].id }).catch(() => {
+            snackError({ messageId: 'getConfigurationModifications' });
+        });
+    }, [loadModifications, snackError]);
 
     const handleSelectConfiguration = async (targetStep: ModificationTargetStep) => {
         setSelectedTargetStep(targetStep);
@@ -56,8 +60,10 @@ export default function ModificationsConfiguration() {
     };
 
     const reFetchModifications = useCallback(() => {
-        loadModifications({ targetStep: selectedTargetStep }, false);
-    }, [loadModifications, selectedTargetStep]);
+        loadModifications({ targetStep: selectedTargetStep }, false).catch(() => {
+            snackError({ messageId: 'getConfigurationModifications' });
+        });
+    }, [loadModifications, selectedTargetStep, snackError]);
 
     return (
         <Stack direction="row" sx={{ height: '100%', width: '100%' }}>

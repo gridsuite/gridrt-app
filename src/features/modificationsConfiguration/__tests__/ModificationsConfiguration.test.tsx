@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
@@ -13,8 +13,13 @@ import ModificationsConfiguration from '../ModificationsConfiguration';
 import type ModificationsConfigurationContent from '../ModificationsConfigurationContent';
 import type ModificationsConfigurationSidebar from '../ModificationsConfigurationSidebar';
 
-const { loadModifications } = vi.hoisted(() => ({
+const { loadModifications, snackError } = vi.hoisted(() => ({
     loadModifications: vi.fn().mockResolvedValue(undefined),
+    snackError: vi.fn(),
+}));
+
+vi.mock('@gridsuite/commons-ui', () => ({
+    useSnackMessage: () => ({ snackError }),
 }));
 
 vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
@@ -45,6 +50,27 @@ vi.mock('../ModificationsConfigurationSidebar', () => ({
 describe('ModificationsConfiguration refresh callback', () => {
     beforeEach(() => {
         loadModifications.mockClear();
+        snackError.mockClear();
+    });
+
+    it('shows an error snackbar when the initial request rejects', async () => {
+        loadModifications.mockRejectedValueOnce(new Error('Loading failed'));
+        render(<ModificationsConfiguration />);
+
+        await waitFor(() => {
+            expect(snackError).toHaveBeenCalledWith({ messageId: 'getConfigurationModifications' });
+        });
+    });
+
+    it('shows an error snackbar when refreshing rejects', async () => {
+        render(<ModificationsConfiguration />);
+        loadModifications.mockRejectedValueOnce(new Error('Loading failed'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
+
+        await waitFor(() => {
+            expect(snackError).toHaveBeenCalledWith({ messageId: 'getConfigurationModifications' });
+        });
     });
 
     it.each(Object.values(ModificationTargetStep))(
