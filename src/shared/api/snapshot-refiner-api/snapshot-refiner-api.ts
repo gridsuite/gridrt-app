@@ -24,7 +24,6 @@ export type RunSnapshotRefinerApiArg = {
     processType: ProcessType;
 };
 
-export type CreateModificationApiResponse = string;
 export type CreateModificationApiArg = {
     targetStep: ModificationTargetStep;
     body: Record<string, unknown>;
@@ -46,7 +45,7 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
                 params: { targetStep },
             }),
         }),
-        createModification: build.mutation<CreateModificationApiResponse, CreateModificationApiArg>({
+        createModification: build.mutation<string, CreateModificationApiArg>({
             query: ({ targetStep, body }) => ({
                 url: '/v1/configuration/modifications',
                 method: 'POST',

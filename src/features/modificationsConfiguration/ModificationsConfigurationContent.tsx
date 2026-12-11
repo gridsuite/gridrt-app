@@ -64,7 +64,7 @@ export default function ModificationsConfigurationContent({
     const buttonAddRef = useRef<HTMLButtonElement>(null);
     const [createModification] = useCreateModificationMutation();
 
-    const editModification = useCallback(async (modification: NetworkModificationMetadata) => {
+    const editModification = useCallback((modification: NetworkModificationMetadata) => {
         setSelectedModification(modification);
     }, []);
 

@@ -14,7 +14,6 @@ export {
     useLazyGetConfigurationModificationsQuery,
 } from './snapshot-refiner-api';
 export type {
-    CreateModificationApiResponse,
     CreateModificationApiArg,
     RunSnapshotRefinerApiResponse,
     RunSnapshotRefinerApiArg,
