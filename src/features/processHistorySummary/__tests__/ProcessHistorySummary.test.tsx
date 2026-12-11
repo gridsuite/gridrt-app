@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from 'shared/translations/en/common.json';
 import { server } from 'test-utils/msw/server';
 import { createTestContext } from 'test-utils/create-test-context';
-import { invalidateProcessExecution } from 'shared/api/snapshot-refiner-api';
+import { invalidateProcessExecution, ProcessType } from 'shared/api/snapshot-refiner-api';
 import type { ComponentProps } from 'react';
 import type { DownloadCaseDialog } from 'features/processHistory/components/DownloadCaseDialog';
 import ProcessHistorySummary from '../ProcessHistorySummary';
@@ -66,14 +66,17 @@ const summaryUrl = (id: string) => `*/snapshot-refiner/v1/process/${id}/summary`
 
 function SummaryRoute() {
     const navigate = useNavigate();
-    const { id } = useParams();
+    const { id, processType } = useParams();
     // Allow route switching without remounting the summary screen.
     return (
         <>
-            <button type="button" onClick={() => navigate('/process-history/process-456')}>
+            <button type="button" onClick={() => navigate('/process-history/auto/process-456')}>
                 Switch process
             </button>
-            <ProcessHistorySummary processId={id} />
+            <ProcessHistorySummary
+                processId={id}
+                processType={processType === 'manual' ? ProcessType.Manual : ProcessType.Auto}
+            />
         </>
     );
 }
@@ -90,15 +93,16 @@ function HistoryRoute() {
     );
 }
 
-function renderSummary(path = '/process-history/process-123') {
+function renderSummary(path = '/process-history/auto/process-123') {
     const context = createTestContext();
     const result = render(
         <MemoryRouter initialEntries={['/previous-page', path]} initialIndex={1}>
             <IntlProvider locale="en" messages={messages}>
                 <Routes>
                     <Route path="/previous-page" element={<div>Previous page</div>} />
-                    <Route path="/process-history" element={<HistoryRoute />} />
-                    <Route path="/process-history/:id" element={<SummaryRoute />} />
+                    <Route path="/process-history/auto" element={<HistoryRoute />} />
+                    <Route path="/process-history/manual" element={<HistoryRoute />} />
+                    <Route path="/process-history/:processType/:id" element={<SummaryRoute />} />
                 </Routes>
             </IntlProvider>
         </MemoryRouter>,

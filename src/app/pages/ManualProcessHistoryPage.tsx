@@ -5,7 +5,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import ProcessHistory from '../../features/processHistory/ProcessHistory';
+import { ProcessType } from '../../shared/api/snapshot-refiner-api';
 
-export default function ProcessHistoryPage() {
-    return <ProcessHistory />;
+export default function ManualProcessHistoryPage() {
+    return <ProcessHistory processType={ProcessType.Manual} />;
 }

@@ -13,14 +13,14 @@ describe('app theme top bar backgrounds', () => {
     it('uses the light palette backgrounds', () => {
         const theme = getAppTheme(LIGHT_THEME);
 
-        expect(theme.topBar.defaultMode.background).toBe('#f5f5f5');
+        expect(theme.topBar.autoMode.background).toBe('#f5f5f5');
         expect(theme.topBar.sandboxMode.background).toBe('rgba(156, 39, 176, 0.08)');
     });
 
     it('uses the dark palette backgrounds', () => {
         const theme = getAppTheme(DARK_THEME);
 
-        expect(theme.topBar.defaultMode.background).toBe('#424242');
+        expect(theme.topBar.autoMode.background).toBe('#424242');
         expect(theme.topBar.sandboxMode.background).toBe('rgba(206, 147, 216, 0.16)');
     });
 });

@@ -6,9 +6,9 @@
  */
 
 import { useState } from 'react';
-import { useRunSnapshotRefinerMutation } from 'shared/api/snapshot-refiner-api';
+import { ProcessType, useRunSnapshotRefinerMutation } from 'shared/api/snapshot-refiner-api';
 
-export function useRunProcess() {
+export function useRunProcess(processType: ProcessType) {
     const [caseFile, setCaseFile] = useState<File | null>(null);
     const [runSnapshotRefiner, result] = useRunSnapshotRefinerMutation();
 
@@ -23,7 +23,7 @@ export function useRunProcess() {
             return;
         }
         // errors surface via the global RTK Query error middleware (snackbar)
-        await runSnapshotRefiner({ caseFile });
+        await runSnapshotRefiner({ caseFile, processType });
     };
 
     const reset = () => {
