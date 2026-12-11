@@ -48,7 +48,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
                         bgcolor: (theme) => theme.topBar[isSandboxMode ? 'sandboxMode' : 'autoMode'].background,
                     }}
                 >
-                    <AppNavBar />
+                    <AppNavBar isSandboxMode={isSandboxMode} />
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', ml: 'auto', flexWrap: 'nowrap' }}>
                         <WebSocketStatusActions />
                         <>

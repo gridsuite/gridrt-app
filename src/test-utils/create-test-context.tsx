@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import React, { PropsWithChildren } from 'react';
+import { PropsWithChildren } from 'react';
 import { Provider } from 'react-redux';
 import { setupStore } from 'app/store/store';
 import { AuthenticationState } from 'features/authentication/store/authentication.type';

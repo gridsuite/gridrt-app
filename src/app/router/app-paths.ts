@@ -12,7 +12,7 @@ export const APP_PATHS = {
     signInCallback: '/sign-in-callback',
     logoutCallback: '/logout-callback',
     notFound: '*',
-
+    modificationsConfiguration: '/modifications-configuration',
     processHistory: {
         auto: '/process-history/auto',
         manual: '/process-history/manual',
