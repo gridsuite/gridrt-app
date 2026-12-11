@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { useGetAllProcessExecutionsQuery } from 'shared/api/snapshot-refiner-api';
+import { ProcessType, useGetAllProcessExecutionsQuery } from 'shared/api/snapshot-refiner-api';
 import type { ProcessExecution } from 'shared/api/snapshot-refiner-api';
 import type { ProcessExecutionInfo } from '../model/process-execution-info';
 
@@ -15,8 +15,8 @@ export const mapProcessInfos = (api: ProcessExecution): ProcessExecutionInfo => 
     completedAt: api.completedAt ? new Date(api.completedAt) : undefined,
 });
 
-export function useProcessResults() {
-    const { data = [], isError, isLoading, isSuccess } = useGetAllProcessExecutionsQuery();
+export function useProcessResults(processType: ProcessType) {
+    const { data = [], isError, isLoading, isSuccess } = useGetAllProcessExecutionsQuery({ processType });
 
     const mappedData = data.map(mapProcessInfos);
 

@@ -13,7 +13,7 @@ import { useCallback } from 'react';
 import { FormattedDate, FormattedMessage } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { APP_PATHS } from '../../app/router/app-paths';
-import { Status, useGetProcessSummaryQuery } from '../../shared/api/snapshot-refiner-api';
+import { ProcessType, Status, useGetProcessSummaryQuery } from '../../shared/api/snapshot-refiner-api';
 import { DownloadCaseDialog } from '../processHistory/components/DownloadCaseDialog';
 import { useDownloadCase } from '../processHistory/hooks/use-download-case';
 import { Loader } from '../../shared/ui/Loader';
@@ -21,18 +21,24 @@ import { useProcessDeletedListener } from './hooks/use-process-deleted-listener'
 import ProcessOutcomeSummary from './components/ProcessOutcomeSummary';
 import { displayDuration, isValidDate } from './processHistorySummaryUtils';
 
-function ProcessHistorySummary({ processId }: Readonly<{ processId?: string }>) {
+function ProcessHistorySummary({
+    processId,
+    processType = ProcessType.Auto,
+}: Readonly<{ processId?: string; processType?: ProcessType }>) {
     const navigate = useNavigate();
     const { snackInfo } = useSnackMessage();
     const summaryQuery = useGetProcessSummaryQuery({ processUuid: processId ?? '' }, { skip: !processId });
     const summary = summaryQuery.currentData;
     const { processToDownload, openDownloadDialog, closeDownloadDialog, onDownloadCase } = useDownloadCase();
+    const isManual = processType === ProcessType.Manual;
+    const processHistoryPath = isManual ? APP_PATHS.processHistory.manual : APP_PATHS.processHistory.auto;
+    const processHistoryTitleKey = isManual ? 'topBar.processHistory.manual' : 'topBar.processHistory.auto';
 
     const onProcessDeleted = useCallback(() => {
         snackInfo({ headerId: 'processSummary.deleted' });
         // replace: the browser back button must not return to the deleted process
-        navigate(APP_PATHS.processHistory.root, { replace: true });
-    }, [navigate, snackInfo]);
+        navigate(processHistoryPath, { replace: true });
+    }, [navigate, processHistoryPath, snackInfo]);
 
     useProcessDeletedListener(processId, onProcessDeleted);
 
@@ -143,8 +149,8 @@ function ProcessHistorySummary({ processId }: Readonly<{ processId?: string }>) 
             <Stack direction="row" sx={{ alignItems: 'center', my: 2 }}>
                 <Box sx={{ py: 1 }}>
                     <Breadcrumbs separator="/" sx={{ typography: 'h5' }}>
-                        <Link component={RouterLink} to={APP_PATHS.processHistory.root} underline="hover" variant="h5">
-                            <FormattedMessage id="topBar.processHistory" />
+                        <Link component={RouterLink} to={processHistoryPath} underline="hover" variant="h5">
+                            <FormattedMessage id={processHistoryTitleKey} />
                         </Link>
                         <Typography variant="h5" sx={{ fontWeight: 700 }} aria-current="page">
                             <FormattedMessage id="ProcessSummary" />

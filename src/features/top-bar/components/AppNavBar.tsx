@@ -19,7 +19,8 @@ interface NavBarTab {
 }
 
 const leftTabs: NavBarTab[] = [
-    { icon: <ListAlt />, labelId: 'topBar.processHistory', path: APP_PATHS.processHistory.root },
+    { icon: <ListAlt />, labelId: 'topBar.processHistory.auto', path: APP_PATHS.processHistory.auto },
+    { icon: <ListAlt />, labelId: 'topBar.processHistory.manual', path: APP_PATHS.processHistory.manual },
 ];
 
 function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: string }) {
@@ -43,10 +44,20 @@ export function AppNavBar() {
     const intl = useIntl();
 
     const currentTab = leftTabs.find((t) => location.pathname.startsWith(t.path))?.path ?? false;
+    const isAutoProcessHistory = location.pathname.startsWith(APP_PATHS.processHistory.auto);
+    const isManualProcessHistory = location.pathname.startsWith(APP_PATHS.processHistory.manual);
+
+    let hiddenPath = APP_PATHS.processHistory.manual;
+    if (isManualProcessHistory) {
+        hiddenPath = APP_PATHS.processHistory.auto;
+    }
+
+    const visibleTabs = leftTabs.filter((tab) => tab.path !== hiddenPath);
+    const color = isAutoProcessHistory ? 'primary' : 'secondary';
 
     return (
-        <Tabs value={currentTab} textColor="secondary" indicatorColor="secondary">
-            {leftTabs.map((tab) => (
+        <Tabs value={currentTab} textColor={color} indicatorColor={color}>
+            {visibleTabs.map((tab) => (
                 <Tab
                     key={tab.path}
                     value={tab.path}
