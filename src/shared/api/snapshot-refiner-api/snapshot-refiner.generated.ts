@@ -28,7 +28,12 @@ const injectedRtkApi = api.injectEndpoints({
       GetAllProcessExecutionsApiResponse,
       GetAllProcessExecutionsApiArg
     >({
-      query: () => ({ url: `/v1/process/` }),
+      query: (queryArg) => ({
+        url: `/v1/process/`,
+        params: {
+          processType: queryArg.processType,
+        },
+      }),
     }),
   }),
   overrideExisting: false,
@@ -54,8 +59,11 @@ export type GetProcessSummaryApiArg = {
   processUuid: string;
 };
 export type GetAllProcessExecutionsApiResponse =
-  /** status 200 All process executions */ ProcessExecution[];
-export type GetAllProcessExecutionsApiArg = void;
+  /** status 200 All process executions matching the type and user */ ProcessExecution[];
+export type GetAllProcessExecutionsApiArg = {
+  /** processType */
+  processType: "AUTO" | "MANUAL";
+};
 export type ProcessStepExecution = {
   /** Process step execution id */
   stepUuid?: string;
@@ -91,6 +99,8 @@ export type ProcessExecution = {
   reportDeletionStatus?: ReportDeletionStatus;
   /** Process execution status */
   status?: Status;
+  /** Process execution type */
+  processType?: ProcessType;
   /** Process execution started at */
   startedAt?: string;
   /** Process execution completed at */
@@ -182,6 +192,10 @@ export enum Status {
   Running = "RUNNING",
   Completed = "COMPLETED",
   Failed = "FAILED",
+}
+export enum ProcessType {
+  Auto = "AUTO",
+  Manual = "MANUAL",
 }
 export enum ProcessStepType {
   LoadFlow = "LOAD_FLOW",

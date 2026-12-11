@@ -6,14 +6,15 @@
  */
 
 import { getPreLoginPath } from '@gridsuite/commons-ui';
-import { Box, Typography } from '@mui/material';
 import { FormattedMessage } from 'react-intl';
 import { Routes, Route, Navigate, Outlet } from 'react-router';
 import { Loader } from 'shared/ui/Loader';
 import { lazy, Suspense } from 'react';
 import { APP_PATHS } from './app-paths';
+import { ProcessType } from '../../shared/api/snapshot-refiner-api';
 
-const ProcessHistoryPage = lazy(() => import('../pages/ProcessHistoryPage'));
+const AutoProcessHistoryPage = lazy(() => import('../pages/./AutoProcessHistoryPage'));
+const ManualProcessHistoryPage = lazy(() => import('../pages/./ManualProcessHistoryPage'));
 const ProcessHistorySummaryPage = lazy(() => import('../pages/ProcessHistorySummaryPage'));
 const ModificationsConfigurationPage = lazy(() => import('../pages/ModificationsConfigurationPage'));
 
@@ -21,19 +22,18 @@ export function AppRouter() {
     return (
         <Suspense fallback={<Loader />}>
             <Routes>
-                <Route
-                    path={APP_PATHS.home}
-                    element={
-                        <Box sx={{ mt: 20 }}>
-                            <Typography variant="h3" sx={{ color: 'text.primary', textAlign: 'center' }}>
-                                Connected
-                            </Typography>
-                        </Box>
-                    }
-                />
+                <Route path={APP_PATHS.home} element={<Navigate replace to={APP_PATHS.processHistory.auto} />} />
                 <Route element={<Outlet />}>
-                    <Route path={APP_PATHS.processHistory.root} element={<ProcessHistoryPage />} />
-                    <Route path={APP_PATHS.processHistory.summary(':id')} element={<ProcessHistorySummaryPage />} />
+                    <Route path={APP_PATHS.processHistory.auto} element={<AutoProcessHistoryPage />} />
+                    <Route path={APP_PATHS.processHistory.manual} element={<ManualProcessHistoryPage />} />
+                    <Route
+                        path={APP_PATHS.processHistory.summary(':id', ProcessType.Auto)}
+                        element={<ProcessHistorySummaryPage />}
+                    />
+                    <Route
+                        path={APP_PATHS.processHistory.summary(':id', ProcessType.Manual)}
+                        element={<ProcessHistorySummaryPage />}
+                    />
                     <Route path={APP_PATHS.modificationsConfiguration} element={<ModificationsConfigurationPage />} />
                 </Route>
                 <Route path={APP_PATHS.signInCallback} element={<Navigate replace to={getPreLoginPath() || '/'} />} />

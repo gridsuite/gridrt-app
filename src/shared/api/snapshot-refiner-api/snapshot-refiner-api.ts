@@ -7,6 +7,7 @@
 
 import type { NetworkModificationMetadata } from '@gridsuite/commons-ui';
 import { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
+import { ProcessType } from './snapshot-refiner.generated';
 
 // maps backend type "ModificationTargetStep"
 export enum ModificationTargetStep {
@@ -20,6 +21,7 @@ export enum ModificationTargetStep {
 export type RunSnapshotRefinerApiResponse = string;
 export type RunSnapshotRefinerApiArg = {
     caseFile: File;
+    processType: ProcessType;
 };
 
 export type CreateModificationApiResponse = string;
@@ -53,12 +55,13 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
             }),
         }),
         runSnapshotRefiner: build.mutation<RunSnapshotRefinerApiResponse, RunSnapshotRefinerApiArg>({
-            query: ({ caseFile }) => {
+            query: ({ caseFile, processType }) => {
                 const formData = new FormData();
                 formData.append('caseFile', caseFile);
                 return {
                     url: '/v1/run',
                     method: 'POST',
+                    params: { processType },
                     body: formData,
                 };
             },

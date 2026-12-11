@@ -30,6 +30,7 @@ export {
     CaseDeletionStatus,
     ReportDeletionStatus,
     ProcessStepType,
+    ProcessType,
     Status,
     Outcome,
     Stage,

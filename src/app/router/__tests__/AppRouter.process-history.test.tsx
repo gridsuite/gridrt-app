@@ -15,8 +15,11 @@ import { createTestContext } from 'test-utils/create-test-context';
 import { server } from 'test-utils/msw/server';
 import { AppRouter } from '../AppRouter';
 
-vi.mock('../../pages/ProcessHistoryPage', () => ({
+vi.mock('../../pages/ManualProcessHistoryPage', () => ({
     default: () => <div>Process history table</div>,
+}));
+vi.mock('../../pages/AutoProcessHistoryPage', () => ({
+    default: () => <div>Automatic process history</div>,
 }));
 
 describe('AppRouter process history routes', () => {
@@ -47,26 +50,36 @@ describe('AppRouter process history routes', () => {
     }
 
     it('renders the summary shell instead of the history list at a direct summary URL', async () => {
-        renderAt('/process-history/process-123');
+        renderAt('/process-history/auto/process-123');
 
         expect(await screen.findByText('Process summary')).toBeInTheDocument();
         expect(screen.queryByText('Process history table')).not.toBeInTheDocument();
         expect(screen.queryByText('process-123')).not.toBeInTheDocument();
     });
 
-    it('renders the history list at the process history root', async () => {
-        renderAt('/process-history');
+    it('renders the automatic history list at its route', async () => {
+        renderAt('/process-history/auto');
 
-        expect(await screen.findByText('Process history table')).toBeInTheDocument();
+        expect(await screen.findByText('Automatic process history')).toBeInTheDocument();
     });
 
     it('navigates to the history list from the summary breadcrumb', async () => {
-        renderAt('/process-history/process-123');
+        renderAt('/process-history/auto/process-123');
 
-        const breadcrumbLink = await screen.findByRole('link', { name: 'Process history' });
+        const breadcrumbLink = await screen.findByRole('link', { name: 'Automatic process history' });
         fireEvent.click(breadcrumbLink);
 
-        expect(await screen.findByText('Process history table')).toBeInTheDocument();
+        expect(await screen.findByText('Automatic process history')).toBeInTheDocument();
         expect(screen.queryByText('Process summary')).not.toBeInTheDocument();
+    });
+
+    it('renders a manual summary under the manual history route', async () => {
+        renderAt('/process-history/manual/process-123');
+
+        expect(await screen.findByText('Process summary')).toBeInTheDocument();
+        expect(await screen.findByRole('link', { name: 'Manual process history' })).toHaveAttribute(
+            'href',
+            '/process-history/manual'
+        );
     });
 });

@@ -22,8 +22,14 @@ interface NavBarTab {
 const leftTabs: NavBarTab[] = [
     {
         icon: <ListAlt />,
-        labelId: 'topBar.processHistory',
-        path: APP_PATHS.processHistory.root,
+        labelId: 'topBar.processHistory.auto',
+        path: APP_PATHS.processHistory.auto,
+        sandboxMode: false,
+    },
+    {
+        icon: <ListAlt />,
+        labelId: 'topBar.processHistory.manual',
+        path: APP_PATHS.processHistory.manual,
         sandboxMode: true,
     },
     {
@@ -56,9 +62,10 @@ export function AppNavBar({ isSandboxMode }: Readonly<{ isSandboxMode: boolean }
 
     const visibleTabs = leftTabs.filter((tab) => tab.sandboxMode === isSandboxMode);
     const currentTab = visibleTabs.find((t) => location.pathname.startsWith(t.path))?.path ?? false;
+    const color = isSandboxMode ? 'secondary' : 'primary';
 
     return (
-        <Tabs value={currentTab} textColor="secondary" indicatorColor="secondary">
+        <Tabs value={currentTab} textColor={color} indicatorColor={color}>
             {visibleTabs.map((tab) => (
                 <Tab
                     key={tab.path}

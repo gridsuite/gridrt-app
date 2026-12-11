@@ -5,6 +5,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { ProcessType } from '../../shared/api/snapshot-refiner-api';
+
 export const APP_PATHS = {
     home: '/',
     signInCallback: '/sign-in-callback',
@@ -12,7 +14,9 @@ export const APP_PATHS = {
     notFound: '*',
     modificationsConfiguration: '/modifications-configuration',
     processHistory: {
-        root: '/process-history',
-        summary: (id: string) => `/process-history/${id}`,
+        auto: '/process-history/auto',
+        manual: '/process-history/manual',
+        summary: (id: string, processType: ProcessType) =>
+            `${processType === ProcessType.Manual ? APP_PATHS.processHistory.manual : APP_PATHS.processHistory.auto}/${id}`,
     },
 };

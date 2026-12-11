@@ -42,6 +42,7 @@ vi.mock('@gridsuite/commons-ui', () => ({
         </button>
     ),
     NetworkModificationsTable: () => null,
+    networkModificationTableStyles: { columnCell: { modificationName: {} } },
     useSnackMessage: () => ({ snackSuccess: mocks.snackSuccess }),
 }));
 
