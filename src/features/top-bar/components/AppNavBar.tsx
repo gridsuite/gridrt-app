@@ -19,7 +19,7 @@ interface NavBarTab {
     sandboxMode: boolean;
 }
 
-const leftTabs: NavBarTab[] = [
+export const navBarTabs: NavBarTab[] = [
     {
         icon: <ListAlt />,
         labelId: 'topBar.processHistory.auto',
@@ -60,7 +60,7 @@ export function AppNavBar({ isSandboxMode }: Readonly<{ isSandboxMode: boolean }
     const location = useLocation();
     const intl = useIntl();
 
-    const visibleTabs = leftTabs.filter((tab) => tab.sandboxMode === isSandboxMode);
+    const visibleTabs = navBarTabs.filter((tab) => tab.sandboxMode === isSandboxMode);
     const currentTab = visibleTabs.find((t) => location.pathname.startsWith(t.path))?.path ?? false;
     const color = isSandboxMode ? 'secondary' : 'primary';
 

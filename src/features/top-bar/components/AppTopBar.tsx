@@ -12,7 +12,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { PlayArrow as PlayArrowIcon } from '@mui/icons-material';
 import { RunProcessDialog } from '../../run-process/components/RunProcessDialog';
 import { SandboxModeToggle } from './SandboxModeToggle';
-import { AppNavBar } from './AppNavBar';
+import { AppNavBar, navBarTabs } from './AppNavBar';
 import type { UserProfile } from '../../authentication/store/authentication.type';
 import { APP_PATHS } from '../../../app/router/app-paths';
 import { WebSocketStatusActions } from './WebSocketStatusActions';
@@ -28,7 +28,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
     const location = useLocation();
     const navigate = useNavigate();
 
-    const isSandboxMode = location.pathname.startsWith(APP_PATHS.processHistory.manual);
+    const isSandboxMode = navBarTabs.find((tab) => location.pathname.startsWith(tab.path))?.sandboxMode ?? false;
     const processType = isSandboxMode ? ProcessType.Manual : ProcessType.Auto;
 
     const handleSandboxModeChange = (enabled: boolean) => {
