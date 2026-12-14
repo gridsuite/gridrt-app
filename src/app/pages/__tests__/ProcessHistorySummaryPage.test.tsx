@@ -6,7 +6,6 @@
  */
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useSnackMessage } from '@gridsuite/commons-ui';
 import { IntlProvider } from 'react-intl';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

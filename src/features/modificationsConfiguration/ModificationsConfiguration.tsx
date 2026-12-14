@@ -6,10 +6,9 @@
  */
 
 import { useSnackMessage } from '@gridsuite/commons-ui';
-import { Grid, Stack, Typography } from '@mui/material';
+import { Grid } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { ModificationTargetStep, useLazyGetConfigurationModificationsQuery } from 'shared/api/snapshot-refiner-api';
-import { FormattedMessage } from 'react-intl';
 import ModificationsConfigurationContent from './ModificationsConfigurationContent';
 import type { ModificationConfigurationItem } from './ModificationsConfigurationSidebar';
 import ModificationsConfigurationSidebar from './ModificationsConfigurationSidebar';
