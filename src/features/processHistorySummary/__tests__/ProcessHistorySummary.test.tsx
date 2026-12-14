@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from 'shared/translations/en/common.json';
 import { server } from 'test-utils/msw/server';
 import { createTestContext } from 'test-utils/create-test-context';
-import { invalidateProcessExecution, ProcessType } from 'shared/api/snapshot-refiner-api';
+import { invalidateProcessExecution } from 'shared/api/snapshot-refiner-api';
 import type { ComponentProps } from 'react';
 import type { DownloadCaseDialog } from 'features/processHistory/components/DownloadCaseDialog';
 import ProcessHistorySummary from '../ProcessHistorySummary';
@@ -25,8 +25,6 @@ const mocks = vi.hoisted(() => ({
     downloadResultCase: vi.fn(),
     duplicateExistingCase: vi.fn(),
     downloadDialogProps: null as ComponentProps<typeof DownloadCaseDialog> | null,
-    listenedProcessId: undefined as string | undefined,
-    onDeleted: undefined as (() => void) | undefined,
 }));
 
 vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
@@ -55,40 +53,18 @@ vi.mock('features/processHistory/components/DownloadCaseDialog', () => ({
     },
 }));
 
-vi.mock('features/processHistorySummary/hooks/use-process-deleted-listener', () => ({
-    useProcessDeletedListener: (processId: string | undefined, onDeleted: () => void) => {
-        mocks.listenedProcessId = processId;
-        mocks.onDeleted = onDeleted;
-    },
-}));
-
 const summaryUrl = (id: string) => `*/snapshot-refiner/v1/process/${id}/summary`;
 
 function SummaryRoute() {
     const navigate = useNavigate();
-    const { id, processType } = useParams();
+    const { id } = useParams();
     // Allow route switching without remounting the summary screen.
     return (
         <>
             <button type="button" onClick={() => navigate('/process-history/auto/process-456')}>
                 Switch process
             </button>
-            <ProcessHistorySummary
-                processId={id}
-                processType={processType === 'manual' ? ProcessType.Manual : ProcessType.Auto}
-            />
-        </>
-    );
-}
-
-function HistoryRoute() {
-    const navigate = useNavigate();
-    return (
-        <>
-            <div>Process history table</div>
-            <button type="button" onClick={() => navigate(-1)}>
-                Back
-            </button>
+            <ProcessHistorySummary processId={id ?? ''} />
         </>
     );
 }
@@ -96,12 +72,9 @@ function HistoryRoute() {
 function renderSummary(path = '/process-history/auto/process-123') {
     const context = createTestContext();
     const result = render(
-        <MemoryRouter initialEntries={['/previous-page', path]} initialIndex={1}>
+        <MemoryRouter initialEntries={[path]}>
             <IntlProvider locale="en" messages={messages}>
                 <Routes>
-                    <Route path="/previous-page" element={<div>Previous page</div>} />
-                    <Route path="/process-history/auto" element={<HistoryRoute />} />
-                    <Route path="/process-history/manual" element={<HistoryRoute />} />
                     <Route path="/process-history/:processType/:id" element={<SummaryRoute />} />
                 </Routes>
             </IntlProvider>
@@ -128,8 +101,6 @@ const successfulSummary = {
 describe('ProcessHistorySummary', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mocks.listenedProcessId = undefined;
-        mocks.onDeleted = undefined;
         mocks.downloadDialogProps = null;
     });
 
@@ -292,20 +263,6 @@ describe('ProcessHistorySummary', () => {
 
         expect(await screen.findByText('Case 2')).toBeInTheDocument();
         expect(calls).toBe(2);
-    });
-
-    it('keeps the existing deletion notification and replacement navigation', async () => {
-        server.use(http.get(summaryUrl('process-123'), () => HttpResponse.json(successfulSummary)));
-        renderSummary();
-        await screen.findByText('Test case');
-
-        expect(mocks.listenedProcessId).toBe('process-123');
-        act(() => mocks.onDeleted?.());
-
-        expect(mocks.snackInfo).toHaveBeenCalledWith({ headerId: 'processSummary.deleted' });
-        expect(screen.getByText('Process history table')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-        expect(screen.getByText('Previous page')).toBeInTheDocument();
     });
 
     describe('download case', () => {

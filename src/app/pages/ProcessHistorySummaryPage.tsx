@@ -5,15 +5,46 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  * SPDX-License-Identifier: MPL-2.0
  */
-import { useLocation, useParams } from 'react-router';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router';
+import { FormattedMessage } from 'react-intl';
+import { Breadcrumbs, Link, Stack, Typography } from '@mui/material';
+import { useCallback } from 'react';
+import { useSnackMessage } from '@gridsuite/commons-ui';
 import ProcessHistorySummary from '../../features/processHistorySummary/ProcessHistorySummary';
-import { ProcessType } from '../../shared/api/snapshot-refiner-api';
-import { APP_PATHS } from '../router/app-paths';
+import { useProcessDeletedListener } from '../../features/processHistorySummary/hooks/use-process-deleted-listener';
 
-export default function ProcessHistorySummaryPage() {
+export default function ProcessHistorySummaryPage({ parentPath, titleKey }: { parentPath: string; titleKey: string }) {
     const { id } = useParams<{ id: string }>();
-    const { pathname } = useLocation();
-    const type = pathname.startsWith(`${APP_PATHS.processHistory.manual}/`) ? ProcessType.Manual : ProcessType.Auto;
+    const navigate = useNavigate();
+    const { snackInfo } = useSnackMessage();
 
-    return <ProcessHistorySummary processId={id} processType={type} />;
+    const onProcessDeleted = useCallback(() => {
+        snackInfo({ headerId: 'processSummary.deleted' });
+        // replace: the browser back button must not return to the deleted process
+        navigate(parentPath, { replace: true });
+    }, [navigate, parentPath, snackInfo]);
+
+    useProcessDeletedListener(id, onProcessDeleted);
+
+    if (!id) {
+        return (
+            <h1>
+                <FormattedMessage id="PageNotFound" />
+            </h1>
+        );
+    }
+
+    return (
+        <Stack spacing={2}>
+            <Breadcrumbs separator="/">
+                <Link component={RouterLink} to={parentPath} underline="hover" variant="h5">
+                    <FormattedMessage id={titleKey} />
+                </Link>
+                <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                    <FormattedMessage id="ProcessSummary" />
+                </Typography>
+            </Breadcrumbs>
+            <ProcessHistorySummary processId={id} />
+        </Stack>
+    );
 }

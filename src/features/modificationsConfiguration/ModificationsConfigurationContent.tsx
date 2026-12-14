@@ -102,8 +102,9 @@ export default function ModificationsConfigurationContent({
 
     return (
         <>
-            <Stack sx={{ flex: 1, minWidth: 0, minHeight: 0, px: 1 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', py: 2, paddingRight: 1 }}>
+            <Stack spacing={2} sx={{ height: '100%' }}>
+                {/* There is a margin inside NetworkModificationsTable so we need this little margin to align with the button */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mr: 1 }}>
                     <Button
                         variant="contained"
                         ref={buttonAddRef}
