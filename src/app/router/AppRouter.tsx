@@ -16,6 +16,7 @@ import { ProcessType } from '../../shared/api/snapshot-refiner-api';
 const AutoProcessHistoryPage = lazy(() => import('../pages/./AutoProcessHistoryPage'));
 const ManualProcessHistoryPage = lazy(() => import('../pages/./ManualProcessHistoryPage'));
 const ProcessHistorySummaryPage = lazy(() => import('../pages/ProcessHistorySummaryPage'));
+const ModificationsConfigurationPage = lazy(() => import('../pages/ModificationsConfigurationPage'));
 
 export function AppRouter() {
     return (
@@ -33,6 +34,7 @@ export function AppRouter() {
                         path={APP_PATHS.processHistory.summary(':id', ProcessType.Manual)}
                         element={<ProcessHistorySummaryPage />}
                     />
+                    <Route path={APP_PATHS.modificationsConfiguration} element={<ModificationsConfigurationPage />} />
                 </Route>
                 <Route path={APP_PATHS.signInCallback} element={<Navigate replace to={getPreLoginPath() || '/'} />} />
                 <Route

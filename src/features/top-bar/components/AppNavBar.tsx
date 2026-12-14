@@ -7,7 +7,7 @@
 
 import { Tabs, Tab, Box, Typography, Tooltip, useMediaQuery, useTheme } from '@mui/material';
 import { NavLink, useLocation } from 'react-router';
-import { ListAlt } from '@mui/icons-material';
+import { ListAlt, Settings } from '@mui/icons-material';
 import { type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { APP_PATHS } from '../../../app/router/app-paths';
@@ -16,11 +16,28 @@ interface NavBarTab {
     icon: ReactNode;
     labelId: string;
     path: string;
+    sandboxMode: boolean;
 }
 
 const leftTabs: NavBarTab[] = [
-    { icon: <ListAlt />, labelId: 'topBar.processHistory.auto', path: APP_PATHS.processHistory.auto },
-    { icon: <ListAlt />, labelId: 'topBar.processHistory.manual', path: APP_PATHS.processHistory.manual },
+    {
+        icon: <ListAlt />,
+        labelId: 'topBar.processHistory.auto',
+        path: APP_PATHS.processHistory.auto,
+        sandboxMode: false,
+    },
+    {
+        icon: <ListAlt />,
+        labelId: 'topBar.processHistory.manual',
+        path: APP_PATHS.processHistory.manual,
+        sandboxMode: true,
+    },
+    {
+        icon: <Settings />,
+        labelId: 'topBar.modificationsConfiguration',
+        path: APP_PATHS.modificationsConfiguration,
+        sandboxMode: false,
+    },
 ];
 
 function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: string }) {
@@ -39,21 +56,13 @@ function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: s
     );
 }
 
-export function AppNavBar() {
+export function AppNavBar({ isSandboxMode }: Readonly<{ isSandboxMode: boolean }>) {
     const location = useLocation();
     const intl = useIntl();
 
-    const currentTab = leftTabs.find((t) => location.pathname.startsWith(t.path))?.path ?? false;
-    const isAutoProcessHistory = location.pathname.startsWith(APP_PATHS.processHistory.auto);
-    const isManualProcessHistory = location.pathname.startsWith(APP_PATHS.processHistory.manual);
-
-    let hiddenPath = APP_PATHS.processHistory.manual;
-    if (isManualProcessHistory) {
-        hiddenPath = APP_PATHS.processHistory.auto;
-    }
-
-    const visibleTabs = leftTabs.filter((tab) => tab.path !== hiddenPath);
-    const color = isAutoProcessHistory ? 'primary' : 'secondary';
+    const visibleTabs = leftTabs.filter((tab) => tab.sandboxMode === isSandboxMode);
+    const currentTab = visibleTabs.find((t) => location.pathname.startsWith(t.path))?.path ?? false;
+    const color = isSandboxMode ? 'secondary' : 'primary';
 
     return (
         <Tabs value={currentTab} textColor={color} indicatorColor={color}>
