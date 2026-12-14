@@ -228,6 +228,37 @@ describe('ProcessHistoryTable row click', () => {
         expect(onProcessSummaryClick).toHaveBeenCalledWith('process-1');
     });
 
+    it('does not open the process summary when a row is selected', () => {
+        const onProcessSummaryClick = vi.fn();
+        const gridRef = {
+            current: { api: { getSelectedRows: () => [{ processUuid: 'process-1' }], applyColumnState: vi.fn() } },
+        };
+        const { container } = render(
+            <IntlProvider locale="en" messages={messages}>
+                <ProcessHistoryTable
+                    executions={[{ processUuid: 'process-1' }]}
+                    isLoading={false}
+                    gridRef={gridRef as never}
+                    onSelectionChange={vi.fn()}
+                    onDeleteProcess={vi.fn()}
+                    onDownloadClick={vi.fn()}
+                    onProcessSummaryClick={onProcessSummaryClick}
+                />
+            </IntlProvider>
+        );
+        const selectedClass = container.firstElementChild?.className
+            .split(' ')
+            .find((className) => className.startsWith('css-'));
+
+        // rows no longer look clickable while a selection exists
+        expect(document.head.textContent).toContain(`.${selectedClass} .ag-row{cursor:default;}`);
+        expect(document.head.textContent).not.toContain(`.${selectedClass} .ag-row{cursor:pointer;}`);
+
+        clickRow(makeCellTarget('caseName'));
+
+        expect(onProcessSummaryClick).not.toHaveBeenCalled();
+    });
+
     it('does not open the process summary when an action button is clicked', () => {
         const onProcessSummaryClick = renderTable();
 

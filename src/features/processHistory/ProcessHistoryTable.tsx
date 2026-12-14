@@ -121,7 +121,7 @@ export default function ProcessHistoryTable({
                 width: '100%',
                 // the whole row opens the process summary
                 '& .ag-row': {
-                    cursor: 'pointer',
+                    cursor: hasSelection ? 'default' : 'pointer',
                 },
                 '& .ag-selection-checkbox': {
                     visibility: hasSelection ? 'visible' : 'hidden',
@@ -174,6 +174,10 @@ export default function ProcessHistoryTable({
                 }}
                 getRowId={({ data }) => data.processUuid}
                 onRowClicked={({ data, event }) => {
+                    // ignore clicks when rows are selected
+                    if (hasSelection) {
+                        return;
+                    }
                     // the action buttons (and the gaps between them, or disabled ones) handle their own clicks
                     if ((event?.target as Element | null)?.closest(ROW_CLICK_IGNORED_SELECTOR)) {
                         return;
