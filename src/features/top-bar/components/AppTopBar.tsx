@@ -28,7 +28,8 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
     const location = useLocation();
     const navigate = useNavigate();
 
-    const isSandboxMode = navBarTabs.find((tab) => location.pathname.startsWith(tab.path))?.sandboxMode ?? false;
+    const currentTab = navBarTabs.find((tab) => location.pathname.startsWith(tab.path));
+    const isSandboxMode = currentTab?.sandboxMode ?? false;
     const processType = isSandboxMode ? ProcessType.Manual : ProcessType.Auto;
 
     const handleSandboxModeChange = (enabled: boolean) => {
@@ -48,7 +49,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
                         bgcolor: (theme) => theme.topBar[isSandboxMode ? 'sandboxMode' : 'autoMode'].background,
                     }}
                 >
-                    <AppNavBar isSandboxMode={isSandboxMode} />
+                    <AppNavBar currentTab={currentTab} />
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', ml: 'auto', flexWrap: 'nowrap' }}>
                         <WebSocketStatusActions />
                         <>

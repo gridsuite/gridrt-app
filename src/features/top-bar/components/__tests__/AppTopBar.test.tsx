@@ -112,4 +112,16 @@ describe('AppTopBar', () => {
 
         expect(mocks.runDialogProps?.processType).toBe(ProcessType.Manual);
     });
+
+    it('defaults to automatic mode without a selected tab on an unmatched route', () => {
+        const { container } = renderAppTopBar(undefined, '/unmatched');
+        const toolbar = container.querySelector('.MuiToolbar-root');
+
+        expect(toolbar).toHaveStyle({ backgroundColor: theme.topBar.autoMode.background });
+        expect(mocks.runDialogProps?.processType).toBe(ProcessType.Auto);
+        expect(screen.getByRole('tab', { name: 'Automatic process history' })).toHaveAttribute(
+            'aria-selected',
+            'false'
+        );
+    });
 });
