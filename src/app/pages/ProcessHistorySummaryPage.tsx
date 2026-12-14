@@ -13,7 +13,10 @@ import { useSnackMessage } from '@gridsuite/commons-ui';
 import ProcessHistorySummary from '../../features/processHistorySummary/ProcessHistorySummary';
 import { useProcessDeletedListener } from '../../features/processHistorySummary/hooks/use-process-deleted-listener';
 
-export default function ProcessHistorySummaryPage({ parentPath, titleKey }: { parentPath: string; titleKey: string }) {
+export default function ProcessHistorySummaryPage({
+    parentPath,
+    titleKey,
+}: Readonly<{ parentPath: string; titleKey: string }>) {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { snackInfo } = useSnackMessage();
