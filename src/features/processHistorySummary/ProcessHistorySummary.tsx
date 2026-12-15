@@ -25,7 +25,6 @@ function ProcessHistorySummary({ processId }: Readonly<{ processId: string }>) {
         return (
             <Alert
                 severity="warning"
-                sx={{ mt: 3 }}
                 action={
                     <Button color="inherit" size="small" onClick={() => summaryQuery.refetch()}>
                         <FormattedMessage id="processSummary.retry" />
@@ -45,14 +44,13 @@ function ProcessHistorySummary({ processId }: Readonly<{ processId: string }>) {
 
     if (summaryQuery.isLoading || !summary) {
         return (
-            <Box sx={{ mt: 3 }}>
+            <Box>
                 <Loader />
             </Box>
         );
     }
 
     return (
-        // same layout as the process history list, so the header does not move when navigating between them
         <Stack spacing={2}>
             <SummaryHeader summary={summary} />
             <Stack direction="row" spacing={4}>
