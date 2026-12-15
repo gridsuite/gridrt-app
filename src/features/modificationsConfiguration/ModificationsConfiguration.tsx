@@ -6,12 +6,12 @@
  */
 
 import { useSnackMessage } from '@gridsuite/commons-ui';
-import { Stack } from '@mui/material';
+import { Grid } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { ModificationTargetStep, useLazyGetConfigurationModificationsQuery } from 'shared/api/snapshot-refiner-api';
 import ModificationsConfigurationContent from './ModificationsConfigurationContent';
-import ModificationsConfigurationSidebar from './ModificationsConfigurationSidebar';
 import type { ModificationConfigurationItem } from './ModificationsConfigurationSidebar';
+import ModificationsConfigurationSidebar from './ModificationsConfigurationSidebar';
 
 const modificationConfigurations = [
     {
@@ -66,18 +66,22 @@ export default function ModificationsConfiguration() {
     }, [loadModifications, selectedTargetStep, snackError]);
 
     return (
-        <Stack direction="row" sx={{ height: '100%', width: '100%' }}>
-            <ModificationsConfigurationSidebar
-                configurations={modificationConfigurations}
-                selectedTargetStep={selectedTargetStep}
-                onSelectConfiguration={handleSelectConfiguration}
-            />
-            <ModificationsConfigurationContent
-                modifications={isError ? [] : (currentData ?? [])}
-                isFetching={isFetching}
-                currentTargetStep={selectedTargetStep}
-                reFetchModifications={reFetchModifications}
-            />
-        </Stack>
+        <Grid container spacing={2} sx={{ height: '100%' }}>
+            <Grid size={2}>
+                <ModificationsConfigurationSidebar
+                    configurations={modificationConfigurations}
+                    selectedTargetStep={selectedTargetStep}
+                    onSelectConfiguration={handleSelectConfiguration}
+                />
+            </Grid>
+            <Grid size="grow">
+                <ModificationsConfigurationContent
+                    modifications={isError ? [] : (currentData ?? [])}
+                    isFetching={isFetching}
+                    currentTargetStep={selectedTargetStep}
+                    reFetchModifications={reFetchModifications}
+                />
+            </Grid>
+        </Grid>
     );
 }

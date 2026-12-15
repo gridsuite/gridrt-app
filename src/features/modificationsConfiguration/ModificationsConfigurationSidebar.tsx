@@ -25,7 +25,7 @@ export default function ModificationsConfigurationSidebar({
     onSelectConfiguration: (targetStep: ModificationTargetStep) => void;
 }>) {
     return (
-        <List disablePadding sx={{ width: '20%', borderRight: 1, borderColor: 'divider' }}>
+        <List disablePadding sx={{ height: '100%', borderRight: 1, borderColor: 'divider' }}>
             {configurations.map(({ id, title, subTitle }) => (
                 <ListItemButton
                     key={id}

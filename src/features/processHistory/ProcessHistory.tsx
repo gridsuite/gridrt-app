@@ -85,12 +85,11 @@ function ProcessHistory({ processType }: ProcessHistoryProps) {
                 <Stack
                     sx={{
                         height: '100%',
-                        width: '100%',
-                        px: 3,
                     }}
+                    spacing={2}
                 >
-                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', my: 2 }}>
-                        <Box sx={{ py: 1 }}>
+                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box sx={{ mb: 1 }}>
                             {
                                 // Small hack to avoid a glitch when selection happens
                             }
