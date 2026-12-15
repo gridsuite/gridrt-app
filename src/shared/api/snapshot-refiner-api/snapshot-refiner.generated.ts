@@ -21,7 +21,7 @@ const injectedRtkApi = api.injectEndpoints({
       GetProcessSummaryApiArg
     >({
       query: (queryArg) => ({
-        url: `/v1/process/${queryArg.processUuid}/summary`,
+        url: `/v1/process-summary/${queryArg.processUuid}`,
       }),
     }),
     getAllProcessExecutions: build.query<

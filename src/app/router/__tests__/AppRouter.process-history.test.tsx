@@ -26,7 +26,7 @@ describe('AppRouter process history routes', () => {
     function renderAt(path: string) {
         const { wrapper } = createTestContext();
         server.use(
-            http.get('*/snapshot-refiner/v1/process/:id/summary', () =>
+            http.get('*/snapshot-refiner/v1/process-summary/:id', () =>
                 HttpResponse.json({
                     processUuid: 'process-123',
                     caseName: 'Router test case',

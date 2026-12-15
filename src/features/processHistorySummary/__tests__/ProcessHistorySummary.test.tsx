@@ -53,7 +53,7 @@ vi.mock('features/processHistory/components/DownloadCaseDialog', () => ({
     },
 }));
 
-const summaryUrl = (id: string) => `*/snapshot-refiner/v1/process/${id}/summary`;
+const summaryUrl = (id: string) => `*/snapshot-refiner/v1/process-summary/${id}`;
 
 function SummaryRoute() {
     const navigate = useNavigate();
@@ -128,7 +128,7 @@ describe('ProcessHistorySummary', () => {
                         false)
             )
         ).toBeInTheDocument();
-        await waitFor(() => expect(requested).toEqual(['/snapshot-refiner/v1/process/process-123/summary']));
+        await waitFor(() => expect(requested).toEqual(['/snapshot-refiner/v1/process-summary/process-123']));
     });
 
     it.each([
