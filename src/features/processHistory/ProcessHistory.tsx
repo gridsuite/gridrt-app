@@ -9,7 +9,6 @@ import { Close, Delete } from '@mui/icons-material';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { useCallback, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
-import { useNavigate } from 'react-router';
 import type { AgGridReact } from 'ag-grid-react';
 import { ProcessType, useDeleteProcessExecutionMutation } from '../../shared/api/snapshot-refiner-api';
 import { useProcessResults } from './hooks/use-process-list';
@@ -19,15 +18,14 @@ import { ProcessHistoryFilterProvider } from './components/process-history-filte
 import { DeleteProcessDialog } from './components/DeleteProcessDialog';
 import ProcessHistoryTable from './ProcessHistoryTable';
 import { DownloadCaseDialog } from './components/DownloadCaseDialog';
-import { APP_PATHS } from '../../app/router/app-paths';
 import { getCaseSavingResultUuid } from './processHistoryUtils';
 
 type ProcessHistoryProps = {
     processType: ProcessType;
+    onProcessSummaryClick: (processUuid: string) => void;
 };
 
-function ProcessHistory({ processType }: ProcessHistoryProps) {
-    const navigate = useNavigate();
+function ProcessHistory({ processType, onProcessSummaryClick }: Readonly<ProcessHistoryProps>) {
     const { executions, isLoading } = useProcessResults(processType);
     const [deleteProcess] = useDeleteProcessExecutionMutation();
     const { processToDownload, openDownloadDialog, closeDownloadDialog, onDownloadCase } = useDownloadCase();
@@ -69,11 +67,6 @@ function ProcessHistory({ processType }: ProcessHistoryProps) {
                 resultCaseUuid: getCaseSavingResultUuid(executions, processUuid),
             }),
         [executions, openDownloadDialog]
-    );
-
-    const onProcessSummaryClick = useCallback(
-        (processUuid: string) => navigate(APP_PATHS.processHistory.summary(processUuid, processType)),
-        [navigate, processType]
     );
 
     const processHistoryTitleKey =

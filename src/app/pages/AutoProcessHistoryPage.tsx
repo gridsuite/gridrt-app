@@ -4,9 +4,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
+
+import { useCallback } from 'react';
+import { useNavigate } from 'react-router';
 import ProcessHistory from '../../features/processHistory/ProcessHistory';
 import { ProcessType } from '../../shared/api/snapshot-refiner-api';
+import { APP_PATHS } from '../router/app-paths';
 
 export default function AutoProcessHistoryPage() {
-    return <ProcessHistory processType={ProcessType.Auto} />;
+    const navigate = useNavigate();
+
+    const onProcessSummaryClick = useCallback(
+        (processUuid: string) => navigate(APP_PATHS.processHistory.summary(processUuid, ProcessType.Auto)),
+        [navigate]
+    );
+
+    return <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={onProcessSummaryClick} />;
 }

@@ -8,7 +8,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { IntlProvider } from 'react-intl';
-import { MemoryRouter, Route, Routes, useNavigate, useParams } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from 'shared/translations/en/common.json';
 import { server } from 'test-utils/msw/server';
@@ -55,33 +54,19 @@ vi.mock('features/processHistory/components/DownloadCaseDialog', () => ({
 
 const summaryUrl = (id: string) => `*/snapshot-refiner/v1/process/${id}/summary`;
 
-function SummaryRoute() {
-    const navigate = useNavigate();
-    const { id } = useParams();
-    // Allow route switching without remounting the summary screen.
-    return (
-        <>
-            <button type="button" onClick={() => navigate('/process-history/auto/process-456')}>
-                Switch process
-            </button>
-            <ProcessHistorySummary processId={id ?? ''} />
-        </>
-    );
-}
-
-function renderSummary(path = '/process-history/auto/process-123') {
+function renderSummary(processId = 'process-123') {
     const context = createTestContext();
-    const result = render(
-        <MemoryRouter initialEntries={[path]}>
-            <IntlProvider locale="en" messages={messages}>
-                <Routes>
-                    <Route path="/process-history/:processType/:id" element={<SummaryRoute />} />
-                </Routes>
-            </IntlProvider>
-        </MemoryRouter>,
-        { wrapper: context.wrapper }
+    const ui = (id: string) => (
+        <IntlProvider locale="en" messages={messages}>
+            <ProcessHistorySummary processId={id} />
+        </IntlProvider>
     );
-    return { ...result, ...context };
+    const result = render(ui(processId), { wrapper: context.wrapper });
+    return {
+        ...result,
+        ...context,
+        rerenderSummary: (nextProcessId: string) => result.rerender(ui(nextProcessId)),
+    };
 }
 
 const successfulSummary = {
@@ -121,12 +106,7 @@ describe('ProcessHistorySummary', () => {
         expect(screen.getByText(messages['processSummary.recovered.STATE_ESTIMATION'])).toBeInTheDocument();
         expect(screen.getByText(messages['processSummary.recovered.LOAD_FLOW'])).toBeInTheDocument();
         expect(
-            screen.getByText(
-                (_, element) =>
-                    element?.tagName === 'P' &&
-                    (element.textContent?.includes(messages['processSummary.quality.criterion.outOfBoundsGaps']) ??
-                        false)
-            )
+            screen.getByText(new RegExp(messages['processSummary.quality.criterion.outOfBoundsGaps']))
         ).toBeInTheDocument();
         await waitFor(() => expect(requested).toEqual(['/snapshot-refiner/v1/process/process-123/summary']));
     });
@@ -233,10 +213,10 @@ describe('ProcessHistorySummary', () => {
                     })
             )
         );
-        renderSummary();
+        const { rerenderSummary } = renderSummary();
         expect(await screen.findByText('Test case')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Switch process' }));
+        rerenderSummary('process-456');
 
         await waitFor(() => expect(resolveNewSummary).toBeDefined());
         expect(screen.queryByText('Test case')).not.toBeInTheDocument();
