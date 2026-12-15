@@ -1,0 +1,282 @@
+/**
+ * Copyright (c) 2026, RTE (http://www.rte-france.com)
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { ComposedModificationMetadata, ModificationType, NetworkModificationsTable } from '@gridsuite/commons-ui';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ComponentProps, createRef } from 'react';
+import { IntlProvider } from 'react-intl';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
+import messagesEn from 'shared/translations/en/common.json';
+import messagesFr from 'shared/translations/fr/common.json';
+import { DeleteModificationCell } from '../DeleteModificationCell';
+import { ModificationsConfigurationTable } from '../ModificationsConfigurationTable';
+
+type TableProps = ComponentProps<typeof NetworkModificationsTable>;
+const mocks = vi.hoisted(() => ({
+    deleteModifications: vi.fn(),
+    moveModifications: vi.fn(),
+    tableProps: null as TableProps | null,
+    isDeleting: false,
+    isMoving: false,
+    onEdit: vi.fn(),
+    onAdd: vi.fn(),
+}));
+
+vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@gridsuite/commons-ui')>()),
+    BASE_MODIFICATION_TABLE_COLUMNS: {
+        DRAG_HANDLE: { id: 'dragHandle' },
+        SELECT: { id: 'select' },
+        NAME: { id: 'modificationName' },
+    },
+    DragHandleRenderer: () => null,
+    SelectCellRenderer: () => null,
+    SelectHeaderRenderer: () => null,
+    NameCellRenderer: () => null,
+    NameHeaderRenderer: () => null,
+    networkModificationTableStyles: { columnCell: { select: {}, modificationName: {} } },
+    NetworkModificationsTable: (props: TableProps) => {
+        mocks.tableProps = props;
+        const { modifications } = props;
+        return (
+            <div data-testid="modifications-table">
+                {modifications.map((modification) => (
+                    <DeleteModificationCell key={modification.uuid} row={{ original: modification }} />
+                ))}
+            </div>
+        );
+    },
+}));
+
+vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('shared/api/snapshot-refiner-api')>()),
+    useDeleteModificationsMutation: () => [mocks.deleteModifications, { isLoading: mocks.isDeleting }],
+    useMoveModificationsMutation: () => [mocks.moveModifications, { isLoading: mocks.isMoving }],
+}));
+
+const rows: ComposedModificationMetadata[] = [
+    {
+        uuid: '00000000-0000-0000-0000-000000000001',
+        rowKey: '00000000-0000-0000-0000-000000000001',
+        type: ModificationType.SUBSTATION_CREATION,
+        date: new Date('2026-01-01'),
+        stashed: false,
+        activated: true,
+        description: '',
+        messageType: '',
+        messageValues: '{}',
+        subModifications: [],
+    },
+    {
+        uuid: '00000000-0000-0000-0000-000000000002',
+        rowKey: '00000000-0000-0000-0000-000000000002',
+        type: ModificationType.SUBSTATION_CREATION,
+        date: new Date('2026-01-01'),
+        stashed: false,
+        activated: true,
+        description: '',
+        messageType: '',
+        messageValues: '{}',
+        subModifications: [],
+    },
+];
+
+function getTableProps() {
+    if (!mocks.tableProps) {
+        throw new Error('The modification table has not rendered');
+    }
+    return mocks.tableProps;
+}
+
+function renderTable(
+    props: Partial<ComponentProps<typeof ModificationsConfigurationTable>> = {},
+    locale: 'en' | 'fr' = 'en'
+) {
+    return render(
+        <IntlProvider
+            locale={locale}
+            messages={{
+                ...(locale === 'en' ? messagesEn : messagesFr),
+                cancel: locale === 'en' ? 'Cancel' : 'Annuler',
+                DeleteFromMenu: locale === 'en' ? 'Delete' : 'Supprimer',
+            }}
+        >
+            <ModificationsConfigurationTable
+                modifications={rows}
+                isFetching={false}
+                currentTargetStep={ModificationTargetStep.ESTIM_MODIFICATIONS}
+                onEdit={mocks.onEdit}
+                handleNewModification={mocks.onAdd}
+                buttonAddRef={createRef()}
+                {...props}
+            />
+        </IntlProvider>
+    );
+}
+
+describe('ModificationsConfigurationTable', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.tableProps = null;
+        mocks.isDeleting = false;
+        mocks.isMoving = false;
+        mocks.deleteModifications.mockResolvedValue({ data: undefined });
+        mocks.moveModifications.mockReturnValue({ unwrap: () => Promise.resolve() });
+    });
+
+    it('configures drag, selection, name and a rightmost delete column', () => {
+        renderTable();
+        expect(getTableProps().columns.map(({ id }) => id)).toEqual([
+            'dragHandle',
+            'select',
+            'modificationName',
+            'delete',
+        ]);
+        expect(getTableProps().isRowDragDisabled).toBe(false);
+        expect(screen.getByRole('button', { name: 'Delete selected modifications' })).toBeDisabled();
+    });
+
+    it.each([
+        ['en', 'Delete modification', 'Cancel'],
+        ['fr', 'Supprimer la modification', 'Annuler'],
+    ] as const)('opens and cancels row deletion in %s without deleting or editing', async (locale, label, cancel) => {
+        renderTable({}, locale);
+        fireEvent.click(screen.getAllByRole('button', { name: label })[0]);
+        expect(screen.getByRole('dialog')).toBeVisible();
+        expect(mocks.deleteModifications).not.toHaveBeenCalled();
+        expect(mocks.onEdit).not.toHaveBeenCalled();
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: cancel }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(mocks.deleteModifications).not.toHaveBeenCalled();
+    });
+
+    it('deletes only the clicked row without passing a target step', async () => {
+        renderTable();
+        fireEvent.click(screen.getAllByRole('button', { name: 'Delete modification' })[1]);
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+        await waitFor(() =>
+            expect(mocks.deleteModifications).toHaveBeenCalledWith({
+                uuids: [rows[1].uuid],
+            })
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.getByRole('button', { name: 'Delete selected modifications' })).toBeDisabled();
+    });
+
+    it('hides all row delete buttons until the selection is cleared', () => {
+        renderTable();
+        expect(screen.getAllByRole('button', { name: 'Delete modification' })).toHaveLength(rows.length);
+
+        act(() => getTableProps().onSelectedRowsChange([rows[0]], false));
+        expect(screen.queryByRole('button', { name: 'Delete modification' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Delete selected modifications' })).toBeEnabled();
+
+        act(() => getTableProps().onSelectedRowsChange([], false));
+        expect(screen.getAllByRole('button', { name: 'Delete modification' })).toHaveLength(rows.length);
+        expect(screen.getByRole('button', { name: 'Delete selected modifications' })).toBeDisabled();
+    });
+
+    it('blocks opening any modification while a row is selected and restores it when deselected', () => {
+        renderTable();
+        act(() => getTableProps().onSelectedRowsChange([rows[0]], false));
+        act(() => {
+            getTableProps().handleCellClick(rows[0]);
+            getTableProps().handleCellClick(rows[1]);
+        });
+        expect(mocks.onEdit).not.toHaveBeenCalled();
+
+        act(() => getTableProps().onSelectedRowsChange([], false));
+        act(() => getTableProps().handleCellClick(rows[1]));
+        expect(mocks.onEdit).toHaveBeenCalledExactlyOnceWith(rows[1]);
+    });
+
+    it.each([1, 2])('confirms deletion of %s selected rows', async (count) => {
+        renderTable();
+        act(() => getTableProps().onSelectedRowsChange(rows.slice(0, count), false));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete selected modifications' }));
+        expect(mocks.deleteModifications).not.toHaveBeenCalled();
+        expect(getTableProps().isRowDragDisabled).toBe(true);
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+        await waitFor(() =>
+            expect(mocks.deleteModifications).toHaveBeenCalledWith({
+                uuids: rows.slice(0, count).map(({ uuid }) => uuid),
+            })
+        );
+    });
+
+    it('keeps the confirmation and selection when deletion fails', async () => {
+        mocks.deleteModifications.mockResolvedValue({ error: { status: 500 } });
+        renderTable();
+        act(() => getTableProps().onSelectedRowsChange(rows, false));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete selected modifications' }));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+        await waitFor(() => expect(mocks.deleteModifications).toHaveBeenCalledOnce());
+        expect(screen.getByRole('dialog')).toBeVisible();
+        expect(getTableProps().modificationUuidsToReset).toBeUndefined();
+    });
+
+    it('guards against repeated confirmation while deletion is pending', async () => {
+        let finish!: (value: { data: undefined }) => void;
+        mocks.deleteModifications.mockReturnValue(
+            new Promise<{ data: undefined }>((resolve) => {
+                finish = resolve;
+            })
+        );
+        renderTable();
+        fireEvent.click(screen.getAllByRole('button', { name: 'Delete modification' })[0]);
+        const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' });
+        fireEvent.click(confirm);
+        fireEvent.click(confirm);
+        expect(mocks.deleteModifications).toHaveBeenCalledOnce();
+        await act(async () => finish({ data: undefined }));
+    });
+
+    it.each(['isFetching', 'isDeleting', 'isMoving'] as const)('blocks table actions when %s', (busyState) => {
+        mocks.isDeleting = busyState === 'isDeleting';
+        mocks.isMoving = busyState === 'isMoving';
+        renderTable({ isFetching: busyState === 'isFetching' });
+        expect(getTableProps().isRowDragDisabled).toBe(true);
+        expect(screen.getAllByRole('button', { name: 'Delete modification' })[0]).toBeDisabled();
+        act(() => getTableProps().handleCellClick(rows[0]));
+        expect(mocks.onEdit).not.toHaveBeenCalled();
+    });
+
+    it('prevents editing during a drag and enables it afterwards', () => {
+        renderTable();
+        act(() => getTableProps().onRowDragStart());
+        act(() => getTableProps().handleCellClick(rows[0]));
+        expect(mocks.onEdit).not.toHaveBeenCalled();
+        act(() => getTableProps().onRowDragEnd());
+        act(() => getTableProps().handleCellClick(rows[0]));
+        expect(mocks.onEdit).toHaveBeenCalledWith(rows[0]);
+    });
+
+    it.each(Object.values(ModificationTargetStep))(
+        'forwards unitary modification moves for step %s',
+        async (targetStep) => {
+            renderTable({ currentTargetStep: targetStep });
+            const moves = [{ modificationUuid: rows[0].uuid, insertBeforeUuid: null }];
+            await act(async () => getTableProps().onMoveModifications!(moves));
+            expect(mocks.moveModifications).toHaveBeenCalledWith({
+                targetStep,
+                body: [{ modificationUuid: rows[0].uuid }],
+            });
+        }
+    );
+
+    it('propagates move failures so the shared table can roll back and notify', async () => {
+        const error = new Error('Move failed');
+        mocks.moveModifications.mockReturnValue({ unwrap: () => Promise.reject(error) });
+        renderTable();
+        await act(async () => {
+            await expect(getTableProps().onMoveModifications!([{ modificationUuid: rows[0].uuid }])).rejects.toBe(
+                error
+            );
+        });
+    });
+});

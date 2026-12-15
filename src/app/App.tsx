@@ -22,6 +22,7 @@ import {
 import { getErrorMessage } from 'shared/lib/error';
 import { fetchIdpSettings } from 'shared/config/idp-settings';
 import { useAppParametersInvalidationListener } from './notifications/use-app-parameters-invalidation-listener';
+import { useConfigurationModificationsInvalidationListener } from './notifications/use-configuration-modifications-invalidation-listener';
 import { useProcessInvalidationsListener } from './notifications/use-process-invalidation-listener';
 import { useProcessExecutionErrorListener } from './notifications/use-process-execution-error-listener';
 import { useAppDispatch, useAppSelector } from './store/store';
@@ -80,6 +81,7 @@ export default function App() {
     }, [initialMatchSigninCallbackUrl, initialMatchSilentRenewCallbackUrl, dispatch]);
 
     useAppParametersInvalidationListener();
+    useConfigurationModificationsInvalidationListener();
     useProcessInvalidationsListener();
     useProcessExecutionErrorListener();
 

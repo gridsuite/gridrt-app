@@ -1,6 +1,31 @@
 import { snapshotRefinerBaseApi as api } from "shared/api/snapshot-refiner-api/snapshot-refiner-base-api";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
+    moveModifications: build.mutation<
+      MoveModificationsApiResponse,
+      MoveModificationsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/configuration/modifications/move`,
+        method: "PUT",
+        body: queryArg.body,
+        params: {
+          targetStep: queryArg.targetStep,
+        },
+      }),
+    }),
+    deleteModifications: build.mutation<
+      DeleteModificationsApiResponse,
+      DeleteModificationsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/configuration/modifications`,
+        method: "DELETE",
+        params: {
+          uuids: queryArg.uuids,
+        },
+      }),
+    }),
     getProcessExecution: build.query<
       GetProcessExecutionApiResponse,
       GetProcessExecutionApiArg
@@ -39,6 +64,22 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
+export type MoveModificationsApiResponse = unknown;
+export type MoveModificationsApiArg = {
+  /** Step of the modifications to move */
+  targetStep:
+    | "ESTIM_MODIFICATIONS"
+    | "ESTIM_FALLBACK_MODIFICATIONS"
+    | "LOADFLOW_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS";
+  body: ModificationMoveInfos[];
+};
+export type DeleteModificationsApiResponse = unknown;
+export type DeleteModificationsApiArg = {
+  /** Network modification UUIDs */
+  uuids: string[];
+};
 export type GetProcessExecutionApiResponse =
   /** status 200 Process execution for given UUID */ ProcessExecution;
 export type GetProcessExecutionApiArg = {
@@ -63,6 +104,12 @@ export type GetAllProcessExecutionsApiResponse =
 export type GetAllProcessExecutionsApiArg = {
   /** processType */
   processType: "AUTO" | "MANUAL";
+};
+export type ModificationMoveInfos = {
+  modificationUuid?: string;
+  sourceCompositeUuid?: string;
+  targetCompositeUuid?: string;
+  insertBeforeUuid?: string;
 };
 export type ProcessStepExecution = {
   /** Process step execution id */
@@ -244,6 +291,8 @@ export enum Type {
   TransitsPerdus = "TRANSITS_PERDUS",
 }
 export const {
+  useMoveModificationsMutation,
+  useDeleteModificationsMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,
