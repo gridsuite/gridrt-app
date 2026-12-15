@@ -39,7 +39,7 @@ export default function ProcessHistorySummaryPage({
 
     return (
         <Stack spacing={2}>
-            <Breadcrumbs separator="/">
+            <Breadcrumbs separator="/" sx={{ typography: 'h5' }}>
                 <Link component={RouterLink} to={parentPath} underline="hover" variant="h5">
                     <FormattedMessage id={titleKey} />
                 </Link>
