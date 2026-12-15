@@ -273,6 +273,15 @@ export const createMenuDefinitionType = [
         ],
     },
     {
+        id: 'OperatingStatus',
+        items: [
+            {
+                id: ModificationType.OPERATING_STATUS_MODIFICATION,
+                label: 'menu.operatingStatus',
+            },
+        ],
+    },
+    {
         id: 'EquipmentDeletion',
         items: [
             {
