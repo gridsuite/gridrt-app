@@ -54,11 +54,11 @@ vi.mock('features/processHistory/components/DownloadCaseDialog', () => ({
 
 const summaryUrl = (id: string) => `*/snapshot-refiner/v1/process/${id}/summary`;
 
-function renderSummary(processId = 'process-123') {
+function renderSummary(processId = 'process-123', showDiagnostic = false) {
     const context = createTestContext();
     const ui = (id: string) => (
         <IntlProvider locale="en" messages={messages}>
-            <ProcessHistorySummary processId={id} />
+            <ProcessHistorySummary processId={id} showDiagnostic={showDiagnostic} />
         </IntlProvider>
     );
     const result = render(ui(processId), { wrapper: context.wrapper });
@@ -328,6 +328,62 @@ describe('ProcessHistorySummary', () => {
             });
             expect(mocks.downloadResultCase).not.toHaveBeenCalled();
             expect(mocks.snackSuccess).toHaveBeenCalledOnce();
+        });
+    });
+
+    describe('diagnostic help', () => {
+        const diagnosticButton = () => screen.findByRole('button', { name: messages['processDiagnostic.show'] });
+
+        it('loads the diagnostic only when the user asks for it, and hides it again', async () => {
+            const requested: string[] = [];
+            server.use(
+                http.get('*/snapshot-refiner/v1/process/*', ({ request }) => {
+                    const path = new URL(request.url).pathname.replace('/api/gateway', '');
+                    requested.push(path);
+                    return path.endsWith('/diagnostic')
+                        ? HttpResponse.json({
+                              processUuid: 'process-123',
+                              estimationStepName: 'estimation',
+                              estimationResultAvailability: 'AVAILABLE',
+                              estimationReportAvailability: 'AVAILABLE',
+                              largestOutOfBoundMeasurements: [],
+                              recurrentConvergenceBuses: [{ busId: 'BUS_1', occurrences: 12 }],
+                              invalidatedMeasurements: [],
+                          })
+                        : HttpResponse.json(successfulSummary);
+                })
+            );
+            renderSummary('process-123', true);
+
+            fireEvent.click(await diagnosticButton());
+
+            expect(await screen.findByText('BUS_1: 12 messages')).toBeInTheDocument();
+            expect(requested).toEqual([
+                '/snapshot-refiner/v1/process/process-123/summary',
+                '/snapshot-refiner/v1/process/process-123/diagnostic',
+            ]);
+
+            fireEvent.click(screen.getByRole('button', { name: messages['processDiagnostic.hide'] }));
+            expect(screen.queryByText('BUS_1: 12 messages')).not.toBeInTheDocument();
+        });
+
+        it('is disabled while the process is running', async () => {
+            server.use(
+                http.get(summaryUrl('process-123'), () =>
+                    HttpResponse.json({ ...successfulSummary, status: 'RUNNING', outcome: 'RUNNING' })
+                )
+            );
+            renderSummary('process-123', true);
+
+            expect(await diagnosticButton()).toBeDisabled();
+        });
+
+        it('is not offered when the diagnostic is not requested', async () => {
+            server.use(http.get(summaryUrl('process-123'), () => HttpResponse.json(successfulSummary)));
+            renderSummary('process-123', false);
+
+            expect(await screen.findByText('Test case')).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: messages['processDiagnostic.show'] })).not.toBeInTheDocument();
         });
     });
 });

@@ -16,7 +16,13 @@ const config: ConfigFile = {
     exportName: 'snapshotRefinerGeneratedApi',
     hooks: true,
     useEnumType: true,
-    filterEndpoints: ['getAllProcessExecutions', 'getProcessExecution', 'getProcessSummary', 'deleteProcessExecution'],
+    filterEndpoints: [
+        'getAllProcessExecutions',
+        'getProcessExecution',
+        'getProcessSummary',
+        'getProcessDiagnostic',
+        'deleteProcessExecution',
+    ],
     endpointOverrides: gatewayManagedHeaderOverrides,
 };
 
