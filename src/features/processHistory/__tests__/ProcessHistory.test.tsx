@@ -5,11 +5,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { act, fireEvent, render as testingRender, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, useLocation } from 'react-router';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ComponentProps } from 'react';
 import messages from 'shared/translations/en/common.json';
 import ProcessHistory from '../ProcessHistory';
 import type ProcessHistoryTable from '../ProcessHistoryTable';
@@ -22,6 +21,7 @@ const mocks = vi.hoisted(() => ({
     downloadResultCase: vi.fn(),
     duplicateExistingCase: vi.fn(),
     executions: [] as ProcessExecutionInfo[],
+    onProcessSummaryClick: vi.fn(),
     snackInfo: vi.fn(),
     snackSuccess: vi.fn(),
     snackError: vi.fn(),
@@ -30,20 +30,6 @@ const mocks = vi.hoisted(() => ({
     useProcessResults: vi.fn(),
 }));
 const deletedProcess = { caseDeletionStatus: 'SUCCESSFUL', reportDeletionStatus: 'NOTHING_TO_DELETE' };
-
-function LocationDisplay() {
-    const location = useLocation();
-    return <div data-testid="current-location">{location.pathname}</div>;
-}
-
-function render(ui: ReactElement) {
-    return testingRender(
-        <MemoryRouter>
-            {ui}
-            <LocationDisplay />
-        </MemoryRouter>
-    );
-}
 
 vi.mock('features/processHistory/hooks/use-process-list', () => ({
     useProcessResults: (processType: ProcessType) => {
@@ -98,7 +84,7 @@ describe('ProcessHistory selection actions', () => {
     it('shows the manual process history title', () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Manual} />
+                <ProcessHistory processType={ProcessType.Manual} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
@@ -108,7 +94,7 @@ describe('ProcessHistory selection actions', () => {
     it('passes the selected process type to the process list hook', () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Manual} />
+                <ProcessHistory processType={ProcessType.Manual} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
@@ -118,7 +104,7 @@ describe('ProcessHistory selection actions', () => {
     it('shows the selected count and actions beside the title only when rows are selected', () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
@@ -136,21 +122,21 @@ describe('ProcessHistory selection actions', () => {
         expect(screen.queryByText('Cancel')).not.toBeInTheDocument();
     });
 
-    it('navigates to the summary page of the clicked process', () => {
+    it('forwards summary clicks from the table', () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
         act(() => mocks.tableProps?.onProcessSummaryClick('process-123'));
-        expect(screen.getByTestId('current-location')).toHaveTextContent('/process-history/auto/process-123');
+        expect(mocks.onProcessSummaryClick).toHaveBeenCalledWith('process-123');
     });
 
     it('clears grid selection when Cancel is clicked', () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
@@ -169,7 +155,7 @@ describe('ProcessHistory selection actions', () => {
     it('opens and dismisses the confirmation dialog from the toolbar and from a row', async () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
@@ -199,7 +185,7 @@ describe('ProcessHistory selection actions', () => {
     it('uses the singular title when the toolbar deletes one selected process', () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
@@ -218,7 +204,7 @@ describe('ProcessHistory selection actions', () => {
         mocks.deleteProcess.mockImplementation(() => ({ unwrap: () => Promise.resolve(deletedProcess) }));
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
 
@@ -233,7 +219,7 @@ describe('ProcessHistory selection actions', () => {
         mocks.deleteProcess.mockImplementation(() => ({ unwrap: () => Promise.resolve(deletedProcess) }));
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         let selected = [{ processUuid: 'process-1' }, { processUuid: 'process-2' }];
@@ -261,7 +247,7 @@ describe('ProcessHistory selection actions', () => {
         }));
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         mocks.tableProps!.gridRef.current = {
@@ -286,7 +272,7 @@ describe('ProcessHistory selection actions', () => {
         }));
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         act(() => mocks.tableProps?.onDeleteProcess('process-1'));
@@ -305,7 +291,7 @@ describe('ProcessHistory selection actions', () => {
         }));
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         act(() => mocks.tableProps?.onDeleteProcess('process-1'));
@@ -319,7 +305,7 @@ describe('ProcessHistory selection actions', () => {
         });
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         act(() => mocks.tableProps?.onDownloadClick('process-1', 'Case 1'));
@@ -359,7 +345,7 @@ describe('ProcessHistory selection actions', () => {
         });
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         act(() => mocks.tableProps?.onDownloadClick('process-1', 'Case 1'));
@@ -395,7 +381,7 @@ describe('ProcessHistory selection actions', () => {
         });
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         act(() => mocks.tableProps?.onDownloadClick('process-1', 'Case 1'));
@@ -427,7 +413,7 @@ describe('ProcessHistory selection actions', () => {
     it('does not download to GridExplore when no completed case saving result exists', async () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         act(() => mocks.tableProps?.onDownloadClick('process-1', 'Case 1'));
@@ -452,7 +438,7 @@ describe('ProcessHistory selection actions', () => {
     it('does not download to GridExplore when no parent directory is provided', async () => {
         render(
             <IntlProvider locale="en" messages={messages}>
-                <ProcessHistory processType={ProcessType.Auto} />
+                <ProcessHistory processType={ProcessType.Auto} onProcessSummaryClick={mocks.onProcessSummaryClick} />
             </IntlProvider>
         );
         act(() => mocks.tableProps?.onDownloadClick('process-1', 'Case 1'));
