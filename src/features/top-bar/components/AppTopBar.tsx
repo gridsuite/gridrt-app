@@ -8,7 +8,7 @@
 import { AppBar, Button, Divider, Stack, Toolbar } from '@mui/material';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useLocation, useNavigate } from 'react-router';
+import { matchPath, useLocation, useNavigate } from 'react-router';
 import { PlayArrow as PlayArrowIcon } from '@mui/icons-material';
 import { RunProcessDialog } from '../../run-process/components/RunProcessDialog';
 import { SandboxModeToggle } from './SandboxModeToggle';
@@ -28,7 +28,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
     const location = useLocation();
     const navigate = useNavigate();
 
-    const currentTab = navBarTabs.find((tab) => location.pathname.startsWith(tab.path));
+    const currentTab = navBarTabs.find((tab) => matchPath({ path: tab.path, end: false }, location.pathname));
     const isSandboxMode = isSandboxTab(currentTab);
     const processType = isSandboxMode ? ProcessType.Manual : ProcessType.Auto;
 

@@ -113,6 +113,16 @@ describe('AppTopBar', () => {
         expect(mocks.runDialogProps?.processType).toBe(ProcessType.Manual);
     });
 
+    it('does not match a route that only shares a prefix with a tab path', () => {
+        renderAppTopBar(undefined, `${APP_PATHS.processHistory.manual}-foo`);
+
+        expect(mocks.runDialogProps?.processType).toBe(ProcessType.Auto);
+        expect(screen.getByRole('tab', { name: 'Automatic process history' })).toHaveAttribute(
+            'aria-selected',
+            'false'
+        );
+    });
+
     it('defaults to automatic mode without a selected tab on an unmatched route', () => {
         const { container } = renderAppTopBar(undefined, '/unmatched');
         const toolbar = container.querySelector('.MuiToolbar-root');
