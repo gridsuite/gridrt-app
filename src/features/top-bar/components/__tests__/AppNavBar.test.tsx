@@ -14,16 +14,24 @@ import { describe, expect, it } from 'vitest';
 import { appMessages } from '../../../../app/config/app-messages';
 import { getAppTheme } from '../../../../app/config/app-theme';
 import { APP_PATHS } from '../../../../app/router/app-paths';
-import { AppNavBar } from '../AppNavBar';
+import { AppNavBar, type NavBarTab, navBarTabs } from '../AppNavBar';
 
 const theme = getAppTheme(LIGHT_THEME);
 
-function renderAppNavBar(isSandboxMode: boolean, initialEntry: string) {
+function getTab(path: string): NavBarTab {
+    const tab = navBarTabs.find((navBarTab) => navBarTab.path === path);
+    if (!tab) {
+        throw new Error(`No nav bar tab defined for path ${path}`);
+    }
+    return tab;
+}
+
+function renderAppNavBar(currentTab: NavBarTab | undefined) {
     return render(
         <IntlProvider locale="en" messages={appMessages.en}>
-            <MemoryRouter initialEntries={[initialEntry]}>
+            <MemoryRouter>
                 <ThemeProvider theme={theme}>
-                    <AppNavBar isSandboxMode={isSandboxMode} />
+                    <AppNavBar currentTab={currentTab} />
                 </ThemeProvider>
             </MemoryRouter>
         </IntlProvider>
@@ -32,7 +40,7 @@ function renderAppNavBar(isSandboxMode: boolean, initialEntry: string) {
 
 describe('AppNavBar', () => {
     it('shows the automatic history and modifications configuration tabs in auto mode', () => {
-        renderAppNavBar(false, APP_PATHS.processHistory.auto);
+        renderAppNavBar(getTab(APP_PATHS.processHistory.auto));
 
         expect(screen.getByRole('tab', { name: 'Automatic process history' })).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByRole('tab', { name: 'Modifications configuration' })).toHaveAttribute(
@@ -43,7 +51,7 @@ describe('AppNavBar', () => {
     });
 
     it('selects the modifications configuration tab on its route', () => {
-        renderAppNavBar(false, APP_PATHS.modificationsConfiguration);
+        renderAppNavBar(getTab(APP_PATHS.modificationsConfiguration));
 
         expect(screen.getByRole('tab', { name: 'Modifications configuration' })).toHaveAttribute(
             'aria-selected',
@@ -56,10 +64,24 @@ describe('AppNavBar', () => {
     });
 
     it('only shows the manual history tab in sandbox mode', () => {
-        renderAppNavBar(true, APP_PATHS.processHistory.manual);
+        renderAppNavBar(getTab(APP_PATHS.processHistory.manual));
 
         expect(screen.getByRole('tab', { name: 'Manual process history' })).toHaveAttribute('aria-selected', 'true');
         expect(screen.queryByRole('tab', { name: 'Automatic process history' })).not.toBeInTheDocument();
         expect(screen.queryByRole('tab', { name: 'Modifications configuration' })).not.toBeInTheDocument();
+    });
+
+    it('shows the auto mode tabs with none selected when there is no current tab', () => {
+        renderAppNavBar(undefined);
+
+        expect(screen.getByRole('tab', { name: 'Automatic process history' })).toHaveAttribute(
+            'aria-selected',
+            'false'
+        );
+        expect(screen.getByRole('tab', { name: 'Modifications configuration' })).toHaveAttribute(
+            'aria-selected',
+            'false'
+        );
+        expect(screen.queryByRole('tab', { name: 'Manual process history' })).not.toBeInTheDocument();
     });
 });
