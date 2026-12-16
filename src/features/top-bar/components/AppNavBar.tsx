@@ -60,7 +60,7 @@ function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: s
     );
 }
 
-export function AppNavBar({ currentTab }: Readonly<{ currentTab: NavBarTab | undefined }>) {
+export function AppNavBar({ currentTab }: Readonly<{ currentTab?: NavBarTab }>) {
     const intl = useIntl();
 
     const isSandboxMode = isSandboxTab(currentTab);
