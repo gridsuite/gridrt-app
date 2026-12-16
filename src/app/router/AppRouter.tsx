@@ -28,11 +28,21 @@ export function AppRouter() {
                     <Route path={APP_PATHS.processHistory.manual} element={<ManualProcessHistoryPage />} />
                     <Route
                         path={APP_PATHS.processHistory.summary(':id', ProcessType.Auto)}
-                        element={<ProcessHistorySummaryPage />}
+                        element={
+                            <ProcessHistorySummaryPage
+                                parentPath={APP_PATHS.processHistory.auto}
+                                titleKey="topBar.processHistory.auto"
+                            />
+                        }
                     />
                     <Route
                         path={APP_PATHS.processHistory.summary(':id', ProcessType.Manual)}
-                        element={<ProcessHistorySummaryPage />}
+                        element={
+                            <ProcessHistorySummaryPage
+                                parentPath={APP_PATHS.processHistory.manual}
+                                titleKey="topBar.processHistory.manual"
+                            />
+                        }
                     />
                     <Route path={APP_PATHS.modificationsConfiguration} element={<ModificationsConfigurationPage />} />
                 </Route>

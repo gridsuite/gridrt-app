@@ -55,7 +55,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
                         <>
                             <Button
                                 variant="contained"
-                                color="secondary"
+                                color={isSandboxMode ? 'secondary' : 'primary'}
                                 startIcon={<PlayArrowIcon />}
                                 onClick={() => setRunDialogOpen(true)}
                                 sx={{

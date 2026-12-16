@@ -33,6 +33,8 @@ export function AppLayout({ onLogoutClick, children }: Readonly<PropsWithChildre
                             flex: 1,
                             overflowY: 'auto',
                             overflowX: 'hidden',
+                            px: 3,
+                            pt: 3,
                         }}
                     >
                         {children}
