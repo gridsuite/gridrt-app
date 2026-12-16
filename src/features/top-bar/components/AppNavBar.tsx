@@ -6,20 +6,20 @@
  */
 
 import { Tabs, Tab, Box, Typography, Tooltip, useMediaQuery, useTheme } from '@mui/material';
-import { NavLink, useLocation } from 'react-router';
+import { NavLink } from 'react-router';
 import { ListAlt, Settings } from '@mui/icons-material';
 import { type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { APP_PATHS } from '../../../app/router/app-paths';
 
-interface NavBarTab {
+export interface NavBarTab {
     icon: ReactNode;
     labelId: string;
     path: string;
     sandboxMode: boolean;
 }
 
-const leftTabs: NavBarTab[] = [
+export const navBarTabs: NavBarTab[] = [
     {
         icon: <ListAlt />,
         labelId: 'topBar.processHistory.auto',
@@ -40,6 +40,10 @@ const leftTabs: NavBarTab[] = [
     },
 ];
 
+export function isSandboxTab(tab: NavBarTab | undefined): boolean {
+    return tab?.sandboxMode ?? false;
+}
+
 function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: string }) {
     const theme = useTheme();
     const isXs = useMediaQuery(theme.breakpoints.only('xs'));
@@ -56,16 +60,16 @@ function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: s
     );
 }
 
-export function AppNavBar({ isSandboxMode }: Readonly<{ isSandboxMode: boolean }>) {
-    const location = useLocation();
+export function AppNavBar({ currentTab }: Readonly<{ currentTab?: NavBarTab }>) {
     const intl = useIntl();
 
-    const visibleTabs = leftTabs.filter((tab) => tab.sandboxMode === isSandboxMode);
-    const currentTab = visibleTabs.find((t) => location.pathname.startsWith(t.path))?.path ?? false;
+    const isSandboxMode = isSandboxTab(currentTab);
+    const visibleTabs = navBarTabs.filter((tab) => tab.sandboxMode === isSandboxMode);
+    const currentTabPath = currentTab?.path ?? false;
     const color = isSandboxMode ? 'secondary' : 'primary';
 
     return (
-        <Tabs value={currentTab} textColor={color} indicatorColor={color}>
+        <Tabs value={currentTabPath} textColor={color} indicatorColor={color}>
             {visibleTabs.map((tab) => (
                 <Tab
                     key={tab.path}
