@@ -40,6 +40,10 @@ export const navBarTabs: NavBarTab[] = [
     },
 ];
 
+export function isSandboxTab(tab: NavBarTab | undefined): boolean {
+    return tab?.sandboxMode ?? false;
+}
+
 function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: string }) {
     const theme = useTheme();
     const isXs = useMediaQuery(theme.breakpoints.only('xs'));
@@ -59,7 +63,7 @@ function TabLabel({ icon, label }: { readonly icon: ReactNode; readonly label: s
 export function AppNavBar({ currentTab }: Readonly<{ currentTab: NavBarTab | undefined }>) {
     const intl = useIntl();
 
-    const isSandboxMode = currentTab?.sandboxMode ?? false;
+    const isSandboxMode = isSandboxTab(currentTab);
     const visibleTabs = navBarTabs.filter((tab) => tab.sandboxMode === isSandboxMode);
     const currentTabPath = currentTab?.path ?? false;
     const color = isSandboxMode ? 'secondary' : 'primary';
