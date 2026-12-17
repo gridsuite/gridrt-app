@@ -27,6 +27,7 @@ import {
     useCreateModificationMutation,
     type CreateModificationApiArg,
 } from 'shared/api/snapshot-refiner-api';
+import { buttonStyles } from 'shared/style/button';
 import { createMenuDefinitionType } from './createMenuDefinition.type';
 
 const columnsDefinition = [
@@ -110,6 +111,7 @@ export default function ModificationsConfigurationContent({
                         ref={buttonAddRef}
                         onClick={handleNewModification}
                         endIcon={<KeyboardArrowDown />}
+                        sx={buttonStyles.defaultButton}
                     >
                         <FormattedMessage id="ModificationConfigAddModification" />
                     </Button>
