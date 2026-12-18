@@ -1,6 +1,17 @@
 import { snapshotRefinerBaseApi as api } from "shared/api/snapshot-refiner-api/snapshot-refiner-base-api";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
+    runFromCase: build.mutation<RunFromCaseApiResponse, RunFromCaseApiArg>({
+      query: (queryArg) => ({
+        url: `/v1/run/cases/${queryArg.caseUuid}`,
+        method: "POST",
+        params: {
+          loadflowParametersUuid: queryArg.loadflowParametersUuid,
+          stateEstimationParametersUuid: queryArg.stateEstimationParametersUuid,
+          processType: queryArg.processType,
+        },
+      }),
+    }),
     getProcessExecution: build.query<
       GetProcessExecutionApiResponse,
       GetProcessExecutionApiArg
@@ -39,6 +50,14 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
+export type RunFromCaseApiResponse =
+  /** status 200 The snapshot refinement workflow has been started */ string;
+export type RunFromCaseApiArg = {
+  caseUuid: string;
+  loadflowParametersUuid?: string;
+  stateEstimationParametersUuid?: string;
+  processType: "AUTO" | "MANUAL";
+};
 export type GetProcessExecutionApiResponse =
   /** status 200 Process execution for given UUID */ ProcessExecution;
 export type GetProcessExecutionApiArg = {
@@ -244,6 +263,7 @@ export enum Type {
   TransitsPerdus = "TRANSITS_PERDUS",
 }
 export const {
+  useRunFromCaseMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,

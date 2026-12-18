@@ -9,22 +9,24 @@ export { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
 export {
     ModificationTargetStep,
     useCreateModificationMutation,
-    useRunSnapshotRefinerMutation,
     useDownloadResultCaseMutation,
     useLazyGetConfigurationModificationsQuery,
 } from './snapshot-refiner-api';
-export type {
-    CreateModificationApiArg,
-    RunSnapshotRefinerApiResponse,
-    RunSnapshotRefinerApiArg,
-} from './snapshot-refiner-api';
+export type { CreateModificationApiArg } from './snapshot-refiner-api';
 export {
+    useRunFromCaseMutation,
     useGetAllProcessExecutionsQuery,
     useGetProcessExecutionQuery,
     useGetProcessSummaryQuery,
     useDeleteProcessExecutionMutation,
 } from './snapshot-refiner.generated';
-export type { ProcessExecution, ProcessStepExecution, ProcessExecutionSummary } from './snapshot-refiner.generated';
+export type {
+    ProcessExecution,
+    ProcessStepExecution,
+    ProcessExecutionSummary,
+    RunFromCaseApiArg,
+    RunFromCaseApiResponse,
+} from './snapshot-refiner.generated';
 export {
     CaseDeletionStatus,
     ReportDeletionStatus,
