@@ -66,15 +66,15 @@ export default function ModificationsConfiguration() {
     }, [loadModifications, selectedTargetStep, snackError]);
 
     return (
-        <Grid container spacing={2} wrap="nowrap" sx={{ height: '100%', overflow: 'hidden' }}>
-            <Grid size={2} sx={{ height: '100%', overflow: 'auto' }}>
+        <Grid container spacing={2} sx={{ height: '100%' }}>
+            <Grid size={2} sx={{ height: '100%', overflowY: 'auto' }}>
                 <ModificationsConfigurationSidebar
                     configurations={modificationConfigurations}
                     selectedTargetStep={selectedTargetStep}
                     onSelectConfiguration={handleSelectConfiguration}
                 />
             </Grid>
-            <Grid size="grow" sx={{ height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+            <Grid size="grow" sx={{ height: '100%' }}>
                 <ModificationsConfigurationContent
                     modifications={isError ? [] : (currentData ?? [])}
                     isFetching={isFetching}

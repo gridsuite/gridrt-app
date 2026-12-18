@@ -103,7 +103,7 @@ export default function ModificationsConfigurationContent({
 
     return (
         <>
-            <Stack spacing={2} sx={{ height: '100%', minHeight: 0, overflow: 'hidden' }}>
+            <Stack spacing={2} sx={{ height: '100%' }}>
                 {/* There is a margin inside NetworkModificationsTable so we need this little margin to align with the button */}
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mr: 1 }}>
                     <Button
