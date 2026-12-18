@@ -6,30 +6,36 @@
  */
 
 import { useState } from 'react';
-import { ProcessType, useRunSnapshotRefinerMutation } from 'shared/api/snapshot-refiner-api';
+import type { UUID } from 'node:crypto';
+import { ProcessType, useRunFromCaseMutation } from 'shared/api/snapshot-refiner-api';
+
+export type SelectedCase = {
+    id: UUID;
+    name: string;
+};
 
 export function useRunProcess(processType: ProcessType) {
-    const [caseFile, setCaseFile] = useState<File | null>(null);
-    const [runSnapshotRefiner, result] = useRunSnapshotRefinerMutation();
+    const [selectedCase, setSelectedCase] = useState<SelectedCase | null>(null);
+    const [runFromCase, result] = useRunFromCaseMutation();
 
-    const selectFile = (file: File | null) => {
-        setCaseFile(file);
+    const selectCase = (newSelectedCase: SelectedCase | null) => {
+        setSelectedCase(newSelectedCase);
     };
 
-    const canRun = Boolean(caseFile);
+    const canRun = Boolean(selectedCase);
 
     const run = async () => {
-        if (!caseFile) {
+        if (!selectedCase) {
             return;
         }
-        // errors surface via the global RTK Query error middleware (snackbar)
-        await runSnapshotRefiner({ caseFile, processType });
+        // errors (e.g. no read access on the case) surface via the global RTK Query error middleware (snackbar)
+        await runFromCase({ caseUuid: selectedCase.id, processType });
     };
 
     const reset = () => {
-        setCaseFile(null);
+        setSelectedCase(null);
         result.reset();
     };
 
-    return { caseFile, canRun, run, reset, result, selectFile };
+    return { selectedCase, canRun, run, reset, result, selectCase };
 }

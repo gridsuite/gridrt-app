@@ -7,7 +7,6 @@
 
 import type { NetworkModificationMetadata } from '@gridsuite/commons-ui';
 import { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
-import { ProcessType } from './snapshot-refiner.generated';
 
 // maps backend type "ModificationTargetStep"
 export enum ModificationTargetStep {
@@ -17,12 +16,6 @@ export enum ModificationTargetStep {
     LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS = 'LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS',
     LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS = 'LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS',
 }
-
-export type RunSnapshotRefinerApiResponse = string;
-export type RunSnapshotRefinerApiArg = {
-    caseFile: File;
-    processType: ProcessType;
-};
 
 export type CreateModificationApiArg = {
     targetStep: ModificationTargetStep;
@@ -52,18 +45,6 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
                 params: { targetStep },
                 body,
             }),
-        }),
-        runSnapshotRefiner: build.mutation<RunSnapshotRefinerApiResponse, RunSnapshotRefinerApiArg>({
-            query: ({ caseFile, processType }) => {
-                const formData = new FormData();
-                formData.append('caseFile', caseFile);
-                return {
-                    url: '/v1/run',
-                    method: 'POST',
-                    params: { processType },
-                    body: formData,
-                };
-            },
         }),
         downloadResultCase: build.mutation<string, DownloadResultCaseApiArg>({
             query: ({ processUuid, fileNameInput }) => ({
@@ -100,7 +81,6 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
 
 export const {
     useCreateModificationMutation,
-    useRunSnapshotRefinerMutation,
     useDownloadResultCaseMutation,
     useLazyGetConfigurationModificationsQuery,
 } = injectedRtkApi;

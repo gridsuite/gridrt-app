@@ -22,7 +22,7 @@ vi.mock('shared/lib/snack-ref', () => ({
     },
 }));
 
-const createRejectedAction = (payload: unknown, endpointName = 'runSnapshotRefiner') => ({
+const createRejectedAction = (payload: unknown, endpointName = 'runFromCase') => ({
     type: 'api/executeMutation/rejected',
     payload,
     error: { message: 'Rejected' },
@@ -75,7 +75,7 @@ describe('errorMiddleware', () => {
         dispatch(action);
 
         expect(snackWithFallback).toHaveBeenCalledWith(snackRef.error, parseError(JSON.stringify(payload.data)), {
-            headerId: 'runSnapshotRefiner',
+            headerId: 'runFromCase',
         });
         expect(snackRef.error).not.toHaveBeenCalled();
         expect(next).toHaveBeenCalledWith(action);
@@ -90,7 +90,7 @@ describe('errorMiddleware', () => {
         dispatch(action);
 
         expect(snackRef.error).toHaveBeenCalledWith({
-            headerId: 'runSnapshotRefiner',
+            headerId: 'runFromCase',
             messageTxt: 'Network error',
         });
         expect(snackWithFallback).not.toHaveBeenCalled();

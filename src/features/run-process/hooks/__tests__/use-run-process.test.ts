@@ -8,16 +8,16 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ProcessType } from '../../../../shared/api/snapshot-refiner-api';
-import { useRunProcess } from '../use-run-process';
+import { type SelectedCase, useRunProcess } from '../use-run-process';
 
 const mocks = vi.hoisted(() => ({
-    runSnapshotRefiner: vi.fn(),
+    runFromCase: vi.fn(),
 }));
 
 vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../../../shared/api/snapshot-refiner-api')>()),
-    useRunSnapshotRefinerMutation: () => [
-        mocks.runSnapshotRefiner,
+    useRunFromCaseMutation: () => [
+        mocks.runFromCase,
         {
             isLoading: false,
             isSuccess: false,
@@ -26,44 +26,57 @@ vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
     ],
 }));
 
+const SELECTED_CASE: SelectedCase = { id: '11111111-2222-3333-4444-555555555555', name: 'myCase' };
+
 describe('useRunProcess', () => {
-    it('passes AUTO processType to the run mutation', async () => {
-        mocks.runSnapshotRefiner.mockResolvedValue(undefined);
+    it.each([ProcessType.Auto, ProcessType.Manual])(
+        'runs the process on the selected gridexplore case with %s processType',
+        async (processType) => {
+            mocks.runFromCase.mockResolvedValue(undefined);
 
-        const { result } = renderHook(() => useRunProcess(ProcessType.Auto));
-        const file = new File(['test'], 'case.xiidm', { type: 'application/xml' });
+            const { result } = renderHook(() => useRunProcess(processType));
 
-        act(() => {
-            result.current.selectFile(file);
-        });
+            act(() => {
+                result.current.selectCase(SELECTED_CASE);
+            });
+
+            expect(result.current.canRun).toBe(true);
+            expect(result.current.selectedCase).toEqual(SELECTED_CASE);
+
+            await act(async () => {
+                await result.current.run();
+            });
+
+            expect(mocks.runFromCase).toHaveBeenCalledWith({
+                caseUuid: SELECTED_CASE.id,
+                processType,
+            });
+        }
+    );
+
+    it('does not run when no case is selected', async () => {
+        mocks.runFromCase.mockClear();
+        const { result } = renderHook(() => useRunProcess(ProcessType.Manual));
+
+        expect(result.current.canRun).toBe(false);
 
         await act(async () => {
             await result.current.run();
         });
 
-        expect(mocks.runSnapshotRefiner).toHaveBeenCalledWith({
-            caseFile: file,
-            processType: ProcessType.Auto,
-        });
+        expect(mocks.runFromCase).not.toHaveBeenCalled();
     });
 
-    it('passes MANUAL processType to the run mutation', async () => {
-        mocks.runSnapshotRefiner.mockResolvedValue(undefined);
-
+    it('clears the selected case on reset', () => {
         const { result } = renderHook(() => useRunProcess(ProcessType.Manual));
-        const file = new File(['test'], 'case.xiidm', { type: 'application/xml' });
 
         act(() => {
-            result.current.selectFile(file);
+            result.current.selectCase(SELECTED_CASE);
+        });
+        act(() => {
+            result.current.reset();
         });
 
-        await act(async () => {
-            await result.current.run();
-        });
-
-        expect(mocks.runSnapshotRefiner).toHaveBeenCalledWith({
-            caseFile: file,
-            processType: ProcessType.Manual,
-        });
+        expect(result.current.selectedCase).toBeNull();
     });
 });
