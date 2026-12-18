@@ -67,7 +67,7 @@ export default function ModificationsConfiguration() {
 
     return (
         <Grid container spacing={2} sx={{ height: '100%' }}>
-            <Grid size={2} sx={{ height: '100%', overflowY: 'auto' }}>
+            <Grid size={2} sx={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
                 <ModificationsConfigurationSidebar
                     configurations={modificationConfigurations}
                     selectedTargetStep={selectedTargetStep}
