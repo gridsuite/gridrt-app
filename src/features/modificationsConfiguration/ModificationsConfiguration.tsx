@@ -76,6 +76,7 @@ export default function ModificationsConfiguration() {
             </Grid>
             <Grid size="grow">
                 <ModificationsConfigurationContent
+                    key={selectedTargetStep}
                     modifications={isError ? [] : (currentData ?? [])}
                     isFetching={isFetching}
                     currentTargetStep={selectedTargetStep}

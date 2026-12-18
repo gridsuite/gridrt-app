@@ -11,6 +11,7 @@ import { createBaseQuery } from '../rtk-query/base-api';
 export const SnapshotRefinerTags = {
     ProcessExecutions: 'ProcessExecutions',
     ProcessExecution: 'ProcessExecution',
+    ConfigurationModifications: 'ConfigurationModifications',
 } as const;
 
 export const snapshotRefinerBaseApi = createApi({

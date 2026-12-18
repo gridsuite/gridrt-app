@@ -6,40 +6,22 @@
  */
 
 import {
-    BASE_MODIFICATION_TABLE_COLUMNS,
     GetEditableModificationDialogs,
     ModificationDialog,
     ModificationType,
-    NameCellRenderer,
-    NameHeaderRenderer,
     NetworkModificationMetadata,
     NetworkModificationsMenu,
-    NetworkModificationsTable,
-    networkModificationTableStyles,
     useSnackMessage,
 } from '@gridsuite/commons-ui';
-import { KeyboardArrowDown } from '@mui/icons-material';
-import { Box, Button, Stack } from '@mui/material';
 import { ComponentProps, useCallback, useMemo, useRef, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import {
     ModificationTargetStep,
     useCreateModificationMutation,
     type CreateModificationApiArg,
 } from 'shared/api/snapshot-refiner-api';
 import { createMenuDefinitionType } from './createMenuDefinition.type';
-
-const columnsDefinition = [
-    {
-        id: BASE_MODIFICATION_TABLE_COLUMNS.NAME.id,
-        header: NameHeaderRenderer,
-        cell: NameCellRenderer,
-        meta: {
-            cellStyle: networkModificationTableStyles.columnCell.modificationName,
-        },
-        minSize: 160,
-    },
-];
+import { ModificationsConfigurationTable } from './ModificationsConfigurationTable';
 
 type CreateModificationHandler = NonNullable<ComponentProps<typeof ModificationDialog>['onCreate']>;
 
@@ -102,33 +84,14 @@ export default function ModificationsConfigurationContent({
 
     return (
         <>
-            <Stack spacing={2} sx={{ height: '100%' }}>
-                {/* There is a margin inside NetworkModificationsTable so we need this little margin to align with the button */}
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mr: 1 }}>
-                    <Button
-                        variant="contained"
-                        ref={buttonAddRef}
-                        onClick={handleNewModification}
-                        endIcon={<KeyboardArrowDown />}
-                    >
-                        <FormattedMessage id="ModificationConfigAddModification" />
-                    </Button>
-                </Box>
-                <NetworkModificationsTable
-                    columns={columnsDefinition}
-                    handleCellClick={editModification}
-                    modifications={modifications}
-                    isFetchingModifications={isFetching}
-                    onRowDragStart={() => undefined}
-                    onRowDragEnd={() => undefined}
-                    onSelectedRowsChange={() => undefined}
-                    isRowDragDisabled
-                    highlightedModificationUuid={null}
-                    isImpactedByNotification={() => false}
-                    pendingState={false}
-                    modificationToEditLabel={null}
-                />
-            </Stack>
+            <ModificationsConfigurationTable
+                onEdit={editModification}
+                handleNewModification={handleNewModification}
+                buttonAddRef={buttonAddRef}
+                modifications={modifications}
+                isFetching={isFetching}
+                currentTargetStep={currentTargetStep}
+            />
             {/* Edit existing modification */}
             {selectedModification && (
                 <ModificationDialog
@@ -151,7 +114,6 @@ export default function ModificationsConfigurationContent({
                 <ModificationDialog
                     open={!!newModificationType}
                     onClose={handleNewModificationClose}
-                    onUpdated={reFetchModifications}
                     onCreate={handleCreateModification}
                     {...newModificationDialog}
                 />

@@ -36,6 +36,8 @@ export {
     Reason,
     Limitation,
     Type as CriterionType,
+    useMoveModificationsMutation,
+    useDeleteModificationsMutation,
 } from './snapshot-refiner.generated';
 export * from './snapshot-refiner.enhanced';
 export * from './snapshot-refiner.notification.type';

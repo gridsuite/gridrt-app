@@ -6,7 +6,7 @@
  */
 
 import type { NetworkModificationMetadata } from '@gridsuite/commons-ui';
-import { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
+import { snapshotRefinerBaseApi, SnapshotRefinerTags } from './snapshot-refiner-base-api';
 import { ProcessType } from './snapshot-refiner.generated';
 
 // maps backend type "ModificationTargetStep"
@@ -40,6 +40,7 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
             NetworkModificationMetadata[],
             { targetStep: ModificationTargetStep }
         >({
+            providesTags: [SnapshotRefinerTags.ConfigurationModifications],
             query: ({ targetStep }) => ({
                 url: '/v1/configuration/modifications',
                 params: { targetStep },

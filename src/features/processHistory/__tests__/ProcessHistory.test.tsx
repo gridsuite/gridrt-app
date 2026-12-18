@@ -9,7 +9,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IntlProvider } from 'react-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
-import messages from 'shared/translations/en/common.json';
+import messagesEn from 'shared/translations/en/common.json';
+import { commonButtonEn, networkModificationsEn } from '@gridsuite/commons-ui';
 import ProcessHistory from '../ProcessHistory';
 import type ProcessHistoryTable from '../ProcessHistoryTable';
 import { DownloadCaseDialog } from '../components/DownloadCaseDialog';
@@ -30,6 +31,7 @@ const mocks = vi.hoisted(() => ({
     useProcessResults: vi.fn(),
 }));
 const deletedProcess = { caseDeletionStatus: 'SUCCESSFUL', reportDeletionStatus: 'NOTHING_TO_DELETE' };
+const messages = { ...commonButtonEn, ...networkModificationsEn, ...messagesEn };
 
 vi.mock('features/processHistory/hooks/use-process-list', () => ({
     useProcessResults: (processType: ProcessType) => {
