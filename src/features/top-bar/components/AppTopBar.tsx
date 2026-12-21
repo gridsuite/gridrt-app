@@ -17,6 +17,7 @@ import type { UserProfile } from '../../authentication/store/authentication.type
 import { APP_PATHS } from '../../../app/router/app-paths';
 import { WebSocketStatusActions } from './WebSocketStatusActions';
 import { ProcessType } from '../../../shared/api/snapshot-refiner-api';
+import { buttonStyles } from '../../../shared/style/button';
 
 export type AppTopBarProps = {
     userProfile: UserProfile | null;
@@ -58,11 +59,7 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
                                 color={isSandboxMode ? 'secondary' : 'primary'}
                                 startIcon={<PlayArrowIcon />}
                                 onClick={() => setRunDialogOpen(true)}
-                                sx={{
-                                    flexShrink: 0,
-                                    whiteSpace: 'nowrap',
-                                    typography: 'subtitle2',
-                                }}
+                                sx={buttonStyles.defaultButton}
                             >
                                 {intl.formatMessage({ id: 'topBar.runProcess' })}
                             </Button>

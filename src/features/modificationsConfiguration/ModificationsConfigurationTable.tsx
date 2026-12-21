@@ -25,6 +25,7 @@ import {
     useDeleteModificationsMutation,
     useMoveModificationsMutation,
 } from 'shared/api/snapshot-refiner-api';
+import { buttonStyles } from 'shared/style/button';
 import { DeleteDialog } from 'shared/ui/DeleteDialog';
 import { DeleteModificationCell } from './DeleteModificationCell';
 import { ModificationDeletionContext } from './modification-deletion-context';
@@ -164,7 +165,7 @@ export function ModificationsConfigurationTable({
                     ref={buttonAddRef}
                     onClick={handleNewModification}
                     endIcon={<KeyboardArrowDown />}
-                    sx={{ ml: '8px' }}
+                    sx={{ ...buttonStyles.defaultButton, ml: '8px' }}
                 >
                     <FormattedMessage id="ModificationConfigAddModification" />
                 </Button>
