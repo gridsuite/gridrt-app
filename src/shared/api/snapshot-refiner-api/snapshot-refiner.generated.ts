@@ -239,6 +239,7 @@ export enum ReportDeletionStatus {
   NothingToDelete = "NOTHING_TO_DELETE",
 }
 export enum Status {
+  Scheduled = "SCHEDULED",
   Running = "RUNNING",
   Completed = "COMPLETED",
   Failed = "FAILED",

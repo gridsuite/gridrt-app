@@ -31,6 +31,7 @@
     "RawSnapshots": "Points figés bruts",
     "FAILED": "Échec",
     "COMPLETED": "Terminé",
+    "SCHEDULED": "Planifié",
     "RUNNING": "En cours",
     "Status": "Statut",
     "Actions": "Actions",
