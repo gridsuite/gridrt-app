@@ -22,9 +22,15 @@ export {
     useGetAllProcessExecutionsQuery,
     useGetProcessExecutionQuery,
     useGetProcessSummaryQuery,
+    useGetProcessDiagnosticQuery,
     useDeleteProcessExecutionMutation,
 } from './snapshot-refiner.generated';
-export type { ProcessExecution, ProcessStepExecution, ProcessExecutionSummary } from './snapshot-refiner.generated';
+export type {
+    ProcessExecution,
+    ProcessStepExecution,
+    ProcessExecutionSummary,
+    ProcessDiagnostic,
+} from './snapshot-refiner.generated';
 export {
     CaseDeletionStatus,
     ReportDeletionStatus,
@@ -36,6 +42,7 @@ export {
     Reason,
     Limitation,
     Type as CriterionType,
+    DataAvailability,
 } from './snapshot-refiner.generated';
 export * from './snapshot-refiner.enhanced';
 export * from './snapshot-refiner.notification.type';

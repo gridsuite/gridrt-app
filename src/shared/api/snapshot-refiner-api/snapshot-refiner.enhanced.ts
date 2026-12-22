@@ -24,6 +24,11 @@ export const snapshotRefinerApi = snapshotRefinerGeneratedApi.enhanceEndpoints({
                 { type: SnapshotRefinerTags.ProcessExecution, id: queryArg.processUuid },
             ],
         },
+        getProcessDiagnostic: {
+            providesTags: (_result, _error, queryArg) => [
+                { type: SnapshotRefinerTags.ProcessExecution, id: queryArg.processUuid },
+            ],
+        },
     },
 });
 

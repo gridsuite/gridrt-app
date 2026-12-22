@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     snackInfo: vi.fn(),
     listenerProcessId: undefined as string | undefined,
     onDeleted: undefined as (() => void) | undefined,
+    summaryProps: undefined as { processId: string; showDiagnostic?: boolean } | undefined,
 }));
 
 vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
@@ -24,7 +25,10 @@ vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
 }));
 
 vi.mock('../../../features/processHistorySummary/ProcessHistorySummary', () => ({
-    default: () => <div>Process summary content</div>,
+    default: (props: { processId: string; showDiagnostic?: boolean }) => {
+        mocks.summaryProps = props;
+        return <div>Process summary content</div>;
+    },
 }));
 
 vi.mock('../../../features/processHistorySummary/hooks/use-process-deleted-listener', () => ({
@@ -51,9 +55,10 @@ describe('ProcessHistorySummaryPage', () => {
         vi.clearAllMocks();
         mocks.listenerProcessId = undefined;
         mocks.onDeleted = undefined;
+        mocks.summaryProps = undefined;
     });
 
-    function renderPage() {
+    function renderPage(showDiagnostic?: boolean) {
         return render(
             <MemoryRouter initialEntries={['/previous-page', '/process-history/auto/process-123']} initialIndex={1}>
                 <IntlProvider locale="en" messages={messages}>
@@ -64,6 +69,7 @@ describe('ProcessHistorySummaryPage', () => {
                                 <ProcessHistorySummaryPage
                                     parentPath="/process-history/auto"
                                     titleKey="topBar.processHistory.auto"
+                                    showDiagnostic={showDiagnostic}
                                 />
                             }
                         />
@@ -74,6 +80,18 @@ describe('ProcessHistorySummaryPage', () => {
             </MemoryRouter>
         );
     }
+
+    it('passes the process id and hides the diagnostic by default', () => {
+        renderPage();
+
+        expect(mocks.summaryProps).toEqual({ processId: 'process-123', showDiagnostic: false });
+    });
+
+    it('forwards the diagnostic display to the summary', () => {
+        renderPage(true);
+
+        expect(mocks.summaryProps).toEqual({ processId: 'process-123', showDiagnostic: true });
+    });
 
     it('notifies and replaces the summary route when the process is deleted', () => {
         renderPage();

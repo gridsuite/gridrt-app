@@ -16,7 +16,8 @@ import { useProcessDeletedListener } from '../../features/processHistorySummary/
 export default function ProcessHistorySummaryPage({
     parentPath,
     titleKey,
-}: Readonly<{ parentPath: string; titleKey: string }>) {
+    showDiagnostic = false,
+}: Readonly<{ parentPath: string; titleKey: string; showDiagnostic?: boolean }>) {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { snackInfo } = useSnackMessage();
@@ -47,7 +48,7 @@ export default function ProcessHistorySummaryPage({
                     <FormattedMessage id="ProcessSummary" />
                 </Typography>
             </Breadcrumbs>
-            <ProcessHistorySummary processId={id} />
+            <ProcessHistorySummary processId={id} showDiagnostic={showDiagnostic} />
         </Stack>
     );
 }

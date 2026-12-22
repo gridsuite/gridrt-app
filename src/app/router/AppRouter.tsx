@@ -32,6 +32,7 @@ export function AppRouter() {
                             <ProcessHistorySummaryPage
                                 parentPath={APP_PATHS.processHistory.auto}
                                 titleKey="topBar.processHistory.auto"
+                                showDiagnostic
                             />
                         }
                     />
