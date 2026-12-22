@@ -11,7 +11,7 @@
     "dependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
-        "@gridsuite/commons-ui": "0.346.0",
+        "@gridsuite/commons-ui": "0.348.0",
         "@hookform/resolvers": "^4.1.3",
         "@mui/icons-material": "^9.4.0",
         "@mui/lab": "^9.0.0-beta.9",
@@ -37,9 +37,6 @@
             "plotly.js": {
                 "esbuild-style-plugin": "npm:dry-uninstall@^0.3.0"
             }
-        },
-        "mui-nested-menu": {
-            "@mui/material": ">=5.0.0"
         }
     },
     "scripts": {
