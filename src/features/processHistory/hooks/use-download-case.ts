@@ -70,7 +70,6 @@ export function useDownloadCase() {
             }
             snackSuccess({
                 messageTxt: intl.formatMessage({ id: 'downloadCase.message.succeeded' }, { fileName }),
-                persist: true,
             });
         },
         [

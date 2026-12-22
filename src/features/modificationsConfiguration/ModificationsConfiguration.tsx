@@ -67,14 +67,14 @@ export default function ModificationsConfiguration() {
 
     return (
         <Grid container spacing={2} sx={{ height: '100%' }}>
-            <Grid size={2}>
+            <Grid size={2} sx={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>
                 <ModificationsConfigurationSidebar
                     configurations={modificationConfigurations}
                     selectedTargetStep={selectedTargetStep}
                     onSelectConfiguration={handleSelectConfiguration}
                 />
             </Grid>
-            <Grid size="grow">
+            <Grid size="grow" sx={{ height: '100%' }}>
                 <ModificationsConfigurationContent
                     modifications={isError ? [] : (currentData ?? [])}
                     isFetching={isFetching}
