@@ -23,7 +23,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import {
     ModificationTargetStep,
     useDeleteModificationsMutation,
-    useMoveModificationsMutation,
+    useMoveModificationMutation,
 } from 'shared/api/snapshot-refiner-api';
 import { buttonStyles } from 'shared/style/button';
 import { DeleteDialog } from 'shared/ui/DeleteDialog';
@@ -76,7 +76,7 @@ export function ModificationsConfigurationTable({
 }: Readonly<ModificationsConfigurationTableProps>) {
     const intl = useIntl();
     const [deleteModifications, { isLoading: isDeleting }] = useDeleteModificationsMutation();
-    const [moveModifications, { isLoading: isMoving }] = useMoveModificationsMutation();
+    const [moveModification, { isLoading: isMoving }] = useMoveModificationMutation();
     const [selectedRows, setSelectedRows] = useState<NetworkModificationMetadata[]>([]);
     const [deletionTargets, setDeletionTargets] = useState<string[] | null>(null);
     const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
@@ -121,7 +121,7 @@ export function ModificationsConfigurationTable({
         }
         setIsConfirmingDeletion(true);
         try {
-            const result = await deleteModifications({ uuids: deletionTargets });
+            const result = await deleteModifications({ uuids: deletionTargets.join(',') });
             if (!result.error) {
                 setModificationUuidsToReset(selectedRows.map(({ uuid }) => uuid));
                 setSelectedRows([]);
@@ -133,13 +133,15 @@ export function ModificationsConfigurationTable({
     };
 
     const handleMoveModifications = useCallback<NonNullable<ModificationTableProps['onMoveModifications']>>(
-        async (moves) => {
-            const body = moves.map((move) =>
-                Object.fromEntries(Object.entries(move).filter(([, value]) => value != null))
-            );
-            await moveModifications({ targetStep: currentTargetStep, body }).unwrap();
-        },
-        [currentTargetStep, moveModifications]
+        (moves) =>
+            moves.reduce<Promise<unknown>>(
+                (previous, modificationMoveInfos) =>
+                    previous.then(() =>
+                        moveModification({ targetStep: currentTargetStep, modificationMoveInfos }).unwrap()
+                    ),
+                Promise.resolve()
+            ),
+        [currentTargetStep, moveModification]
     );
 
     return (

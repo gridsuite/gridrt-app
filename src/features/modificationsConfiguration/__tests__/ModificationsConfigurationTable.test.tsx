@@ -19,7 +19,7 @@ import { ModificationsConfigurationTable } from '../ModificationsConfigurationTa
 type TableProps = ComponentProps<typeof NetworkModificationsTable>;
 const mocks = vi.hoisted(() => ({
     deleteModifications: vi.fn(),
-    moveModifications: vi.fn(),
+    moveModification: vi.fn(),
     tableProps: null as TableProps | null,
     isDeleting: false,
     isMoving: false,
@@ -56,7 +56,7 @@ vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
 vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
     ...(await importOriginal<typeof import('shared/api/snapshot-refiner-api')>()),
     useDeleteModificationsMutation: () => [mocks.deleteModifications, { isLoading: mocks.isDeleting }],
-    useMoveModificationsMutation: () => [mocks.moveModifications, { isLoading: mocks.isMoving }],
+    useMoveModificationMutation: () => [mocks.moveModification, { isLoading: mocks.isMoving }],
 }));
 
 const rows: ComposedModificationMetadata[] = [
@@ -126,7 +126,7 @@ describe('ModificationsConfigurationTable', () => {
         mocks.isDeleting = false;
         mocks.isMoving = false;
         mocks.deleteModifications.mockResolvedValue({ data: undefined });
-        mocks.moveModifications.mockReturnValue({ unwrap: () => Promise.resolve() });
+        mocks.moveModification.mockReturnValue({ unwrap: () => Promise.resolve() });
     });
 
     it('configures drag, selection, name and a rightmost delete column', () => {
@@ -161,7 +161,7 @@ describe('ModificationsConfigurationTable', () => {
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
         await waitFor(() =>
             expect(mocks.deleteModifications).toHaveBeenCalledWith({
-                uuids: [rows[1].uuid],
+                uuids: rows[1].uuid,
             })
         );
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -204,7 +204,10 @@ describe('ModificationsConfigurationTable', () => {
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
         await waitFor(() =>
             expect(mocks.deleteModifications).toHaveBeenCalledWith({
-                uuids: rows.slice(0, count).map(({ uuid }) => uuid),
+                uuids: rows
+                    .slice(0, count)
+                    .map(({ uuid }) => uuid)
+                    .join(','),
             })
         );
     });
@@ -256,27 +259,42 @@ describe('ModificationsConfigurationTable', () => {
         expect(mocks.onEdit).toHaveBeenCalledWith(rows[0]);
     });
 
-    it.each(Object.values(ModificationTargetStep))(
-        'forwards unitary modification moves for step %s',
-        async (targetStep) => {
-            renderTable({ currentTargetStep: targetStep });
-            const moves = [{ modificationUuid: rows[0].uuid, insertBeforeUuid: null }];
-            await act(async () => getTableProps().onMoveModifications!(moves));
-            expect(mocks.moveModifications).toHaveBeenCalledWith({
-                targetStep,
-                body: [{ modificationUuid: rows[0].uuid }],
-            });
-        }
-    );
+    it.each(Object.values(ModificationTargetStep))('forwards a single move for step %s', async (targetStep) => {
+        renderTable({ currentTargetStep: targetStep });
+        const move = { modificationUuid: rows[0].uuid, sourceCompositeUuid: null, insertBeforeUuid: null };
+        await act(async () => getTableProps().onMoveModifications!([move]));
+        expect(mocks.moveModification).toHaveBeenCalledExactlyOnceWith({
+            targetStep,
+            modificationMoveInfos: move,
+        });
+    });
+
+    it('waits for each move to succeed before sending the next one', async () => {
+        const firstMove = Promise.withResolvers<void>();
+        mocks.moveModification.mockReturnValueOnce({ unwrap: () => firstMove.promise });
+        renderTable();
+        const moves = [{ modificationUuid: rows[0].uuid }, { modificationUuid: rows[1].uuid }];
+        await act(async () => {
+            const completion = getTableProps().onMoveModifications!(moves);
+            await waitFor(() => expect(mocks.moveModification).toHaveBeenCalledOnce());
+            firstMove.resolve();
+            await completion;
+        });
+        expect(mocks.moveModification).toHaveBeenCalledTimes(2);
+        expect(mocks.moveModification).toHaveBeenNthCalledWith(2, {
+            targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
+            modificationMoveInfos: moves[1],
+        });
+    });
 
     it('propagates move failures so the shared table can roll back and notify', async () => {
         const error = new Error('Move failed');
-        mocks.moveModifications.mockReturnValue({ unwrap: () => Promise.reject(error) });
+        mocks.moveModification.mockReturnValue({ unwrap: () => Promise.reject(error) });
         renderTable();
         await act(async () => {
-            await expect(getTableProps().onMoveModifications!([{ modificationUuid: rows[0].uuid }])).rejects.toBe(
-                error
-            );
+            const moves = [{ modificationUuid: rows[0].uuid }, { modificationUuid: rows[1].uuid }];
+            await expect(getTableProps().onMoveModifications!(moves)).rejects.toBe(error);
         });
+        expect(mocks.moveModification).toHaveBeenCalledOnce();
     });
 });

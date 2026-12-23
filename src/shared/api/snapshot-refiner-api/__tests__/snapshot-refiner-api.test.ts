@@ -16,7 +16,7 @@ import {
     useCreateModificationMutation,
     useDeleteModificationsMutation,
     useLazyGetConfigurationModificationsQuery,
-    useMoveModificationsMutation,
+    useMoveModificationMutation,
 } from 'shared/api/snapshot-refiner-api';
 
 describe('useCreateModificationMutation', () => {
@@ -137,7 +137,7 @@ describe('configuration modification mutations', () => {
         });
         let deletion: ReturnType<typeof result.current.delete>;
         act(() => {
-            deletion = result.current.delete({ uuids: ['first'] });
+            deletion = result.current.delete({ uuids: 'first' });
             invalidateConfigurationModifications(store.dispatch);
         });
         expect(requests).toBe(1);
@@ -159,21 +159,19 @@ describe('configuration modification mutations', () => {
         const { wrapper } = createTestContext();
         const { result } = renderHook(() => useDeleteModificationsMutation(), { wrapper });
         await act(async () => {
-            await result.current[0]({ uuids: ['first', 'second'] }).unwrap();
+            await result.current[0]({ uuids: 'first,second' }).unwrap();
         });
         expect(receivedUrl?.searchParams.has('targetStep')).toBe(false);
         expect(receivedUrl?.searchParams.get('uuids')).toBe('first,second');
     });
 
-    it.each(Object.values(ModificationTargetStep))('persists moves within step %s', async (targetStep) => {
-        const moves = [
-            {
-                modificationUuid: '00000000-0000-0000-0000-000000000001',
-                sourceCompositeUuid: '00000000-0000-0000-0000-000000000002',
-                targetCompositeUuid: '00000000-0000-0000-0000-000000000003',
-                insertBeforeUuid: '00000000-0000-0000-0000-000000000004',
-            },
-        ] as const;
+    it.each(Object.values(ModificationTargetStep))('persists a move within step %s', async (targetStep) => {
+        const modificationMoveInfos = {
+            modificationUuid: '00000000-0000-0000-0000-000000000001',
+            sourceCompositeUuid: '00000000-0000-0000-0000-000000000002',
+            targetCompositeUuid: '00000000-0000-0000-0000-000000000003',
+            insertBeforeUuid: null,
+        };
         let receivedUrl: URL | undefined;
         let receivedBody: unknown;
         server.use(
@@ -184,12 +182,12 @@ describe('configuration modification mutations', () => {
             })
         );
         const { wrapper } = createTestContext();
-        const { result } = renderHook(() => useMoveModificationsMutation(), { wrapper });
+        const { result } = renderHook(() => useMoveModificationMutation(), { wrapper });
         await act(async () => {
-            await result.current[0]({ targetStep, body: [...moves] }).unwrap();
+            await result.current[0]({ targetStep, modificationMoveInfos }).unwrap();
         });
         expect(receivedUrl?.searchParams.get('targetStep')).toBe(targetStep);
-        expect(receivedBody).toEqual(moves);
+        expect(receivedBody).toEqual(modificationMoveInfos);
     });
 
     it('rejects a failed delete mutation', async () => {
@@ -202,7 +200,7 @@ describe('configuration modification mutations', () => {
         const { result } = renderHook(() => useDeleteModificationsMutation(), { wrapper });
 
         await act(async () => {
-            await expect(result.current[0]({ uuids: ['first'] }).unwrap()).rejects.toMatchObject({ status: 500 });
+            await expect(result.current[0]({ uuids: 'first' }).unwrap()).rejects.toMatchObject({ status: 500 });
         });
     });
 
@@ -213,13 +211,13 @@ describe('configuration modification mutations', () => {
             )
         );
         const { wrapper } = createTestContext();
-        const { result } = renderHook(() => useMoveModificationsMutation(), { wrapper });
+        const { result } = renderHook(() => useMoveModificationMutation(), { wrapper });
 
         await act(async () => {
             await expect(
                 result.current[0]({
                     targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
-                    body: [],
+                    modificationMoveInfos: { modificationUuid: '00000000-0000-0000-0000-000000000001' },
                 }).unwrap()
             ).rejects.toMatchObject({ status: 500 });
         });

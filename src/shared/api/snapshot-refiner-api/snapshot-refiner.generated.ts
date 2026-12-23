@@ -1,14 +1,14 @@
 import { snapshotRefinerBaseApi as api } from "shared/api/snapshot-refiner-api/snapshot-refiner-base-api";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
-    moveModifications: build.mutation<
-      MoveModificationsApiResponse,
-      MoveModificationsApiArg
+    moveModification: build.mutation<
+      MoveModificationApiResponse,
+      MoveModificationApiArg
     >({
       query: (queryArg) => ({
         url: `/v1/configuration/modifications/move`,
         method: "PUT",
-        body: queryArg.body,
+        body: queryArg.modificationMoveInfos,
         params: {
           targetStep: queryArg.targetStep,
         },
@@ -64,16 +64,16 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
-export type MoveModificationsApiResponse = unknown;
-export type MoveModificationsApiArg = {
-  /** Step of the modifications to move */
+export type MoveModificationApiResponse = unknown;
+export type MoveModificationApiArg = {
+  /** Step of the modification to move */
   targetStep:
     | "ESTIM_MODIFICATIONS"
     | "ESTIM_FALLBACK_MODIFICATIONS"
     | "LOADFLOW_MODIFICATIONS"
     | "LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS"
     | "LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS";
-  body: ModificationMoveInfos[];
+  modificationMoveInfos: ModificationMoveInfos;
 };
 export type DeleteModificationsApiResponse = unknown;
 export type DeleteModificationsApiArg = {
@@ -106,10 +106,14 @@ export type GetAllProcessExecutionsApiArg = {
   processType: "AUTO" | "MANUAL";
 };
 export type ModificationMoveInfos = {
-  modificationUuid?: string;
-  sourceCompositeUuid?: string;
-  targetCompositeUuid?: string;
-  insertBeforeUuid?: string;
+  /** UUID of the modification to move */
+  modificationUuid: string;
+  /** UUID of the composite modification containing the modification, null if it is directly in the group */
+  sourceCompositeUuid?: string | null;
+  /** UUID of the composite modification to move the modification into, null to move it directly in the group */
+  targetCompositeUuid?: string | null;
+  /** UUID of the modification before which the modification is inserted, null to append it at the end */
+  insertBeforeUuid?: string | null;
 };
 export type ProcessStepExecution = {
   /** Process step execution id */
@@ -125,11 +129,11 @@ export type ProcessStepExecution = {
   /** Process step completed at */
   completedAt?: string;
   /** Process step result uuid */
-  resultUuid?: string;
+  resultUuid?: string | null;
   /** Result deletion status */
   resultDeletionStatus?: ResultDeletionStatus;
   /** Process step report uuid */
-  reportUuid?: string;
+  reportUuid?: string | null;
 };
 export type ProcessExecution = {
   /** Process id */
@@ -163,7 +167,7 @@ export type DefinitiveFailure = {
   /** Failure reason */
   reason?: Reason;
   /** 1-based ordinal among recorded steps of the same computation type; applies only to state estimation and load flow */
-  attempt?: number;
+  attempt?: number | null;
 };
 export type QualityIndicator = {
   /** Quality criterion type */
@@ -177,19 +181,19 @@ export type ProcessExecutionSummary = {
   /** Process id */
   processUuid: string;
   /** Case name */
-  caseName?: string;
+  caseName?: string | null;
   /** UUID of the result case */
-  resultCaseUuid?: string;
+  resultCaseUuid?: string | null;
   /** Process execution status */
   status: Status;
   /** Process execution started at */
   startedAt: string;
   /** Process execution completed at */
-  completedAt?: string;
+  completedAt?: string | null;
   /** Process business outcome */
   outcome: Outcome;
   /** Quality Level; present only when final state estimation result is available */
-  qualityLevel?: number;
+  qualityLevel?: number | null;
   /** Definitive failure details; present only when the outcome is KO */
   definitiveFailure?: DefinitiveFailure;
   /** Computations that failed before succeeding on a later attempt */
@@ -291,7 +295,7 @@ export enum Type {
   TransitsPerdus = "TRANSITS_PERDUS",
 }
 export const {
-  useMoveModificationsMutation,
+  useMoveModificationMutation,
   useDeleteModificationsMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,

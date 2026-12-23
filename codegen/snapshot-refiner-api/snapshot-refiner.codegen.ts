@@ -22,7 +22,7 @@ const config: ConfigFile = {
         'getProcessSummary',
         'deleteProcessExecution',
         'deleteModifications',
-        'moveModifications',
+        'moveModification',
     ],
     endpointOverrides: gatewayManagedHeaderOverrides,
 };
