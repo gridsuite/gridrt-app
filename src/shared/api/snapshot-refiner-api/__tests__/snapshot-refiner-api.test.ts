@@ -137,7 +137,7 @@ describe('configuration modification mutations', () => {
         });
         let deletion: ReturnType<typeof result.current.delete>;
         act(() => {
-            deletion = result.current.delete({ uuids: 'first' });
+            deletion = result.current.delete({ uuids: ['first'] });
             invalidateConfigurationModifications(store.dispatch);
         });
         expect(requests).toBe(1);
@@ -159,10 +159,10 @@ describe('configuration modification mutations', () => {
         const { wrapper } = createTestContext();
         const { result } = renderHook(() => useDeleteModificationsMutation(), { wrapper });
         await act(async () => {
-            await result.current[0]({ uuids: 'first,second' }).unwrap();
+            await result.current[0]({ uuids: ['first', 'second'] }).unwrap();
         });
         expect(receivedUrl?.searchParams.has('targetStep')).toBe(false);
-        expect(receivedUrl?.searchParams.get('uuids')).toBe('first,second');
+        expect(receivedUrl?.searchParams.getAll('uuids')).toEqual(['first,second']);
     });
 
     it.each(Object.values(ModificationTargetStep))('persists a move within step %s', async (targetStep) => {
@@ -200,7 +200,7 @@ describe('configuration modification mutations', () => {
         const { result } = renderHook(() => useDeleteModificationsMutation(), { wrapper });
 
         await act(async () => {
-            await expect(result.current[0]({ uuids: 'first' }).unwrap()).rejects.toMatchObject({ status: 500 });
+            await expect(result.current[0]({ uuids: ['first'] }).unwrap()).rejects.toMatchObject({ status: 500 });
         });
     });
 

@@ -7,6 +7,7 @@
 
 import { parseError, snackWithFallback } from '@gridsuite/commons-ui';
 import { Middleware, isRejectedWithValue } from '@reduxjs/toolkit';
+import { snapshotRefinerApi } from 'shared/api/snapshot-refiner-api';
 import { getErrorMessage } from 'shared/lib/error';
 import { snackRef } from 'shared/lib/snack-ref';
 
@@ -21,7 +22,8 @@ type RtkQueryRejectedMetadataArgs = {
 };
 
 export const errorMiddleware: Middleware = () => (next) => (action) => {
-    if (isRejectedWithValue(action)) {
+    // The shared modification table handles the rejection to notify and roll back the move.
+    if (isRejectedWithValue(action) && !snapshotRefinerApi.endpoints.moveModification.matchRejected(action)) {
         const { payload } = action;
         const endpointName = (action.meta?.arg as RtkQueryRejectedMetadataArgs)?.endpointName;
 

@@ -20,14 +20,12 @@ import { Delete as DeleteIcon, KeyboardArrowDown } from '@mui/icons-material';
 import { Box, Button, Divider, IconButton, Stack, Tooltip } from '@mui/material';
 import { ComponentProps, RefObject, useCallback, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import {
-    ModificationTargetStep,
-    useDeleteModificationsMutation,
-    useMoveModificationMutation,
-} from 'shared/api/snapshot-refiner-api';
+import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
 import { buttonStyles } from 'shared/style/button';
 import { DeleteDialog } from 'shared/ui/DeleteDialog';
 import { DeleteModificationCell } from './DeleteModificationCell';
+import { useModificationDeletion } from './hooks/use-modification-deletion';
+import { useModificationMove } from './hooks/use-modification-move';
 import { ModificationDeletionContext } from './modification-deletion-context';
 
 type ModificationTableProps = ComponentProps<typeof NetworkModificationsTable>;
@@ -75,22 +73,38 @@ export function ModificationsConfigurationTable({
     buttonAddRef,
 }: Readonly<ModificationsConfigurationTableProps>) {
     const intl = useIntl();
-    const [deleteModifications, { isLoading: isDeleting }] = useDeleteModificationsMutation();
-    const [moveModification, { isLoading: isMoving }] = useMoveModificationMutation();
     const [selectedRows, setSelectedRows] = useState<NetworkModificationMetadata[]>([]);
-    const [deletionTargets, setDeletionTargets] = useState<string[] | null>(null);
-    const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
     const [modificationUuidsToReset, setModificationUuidsToReset] =
         useState<ModificationTableProps['modificationUuidsToReset']>();
-    const [isDragging, setIsDragging] = useState(false);
+    const hasSelection = selectedRows.length > 0;
+    const columns = useMemo(() => createColumns(hasSelection), [hasSelection]);
+
+    const {
+        isMoving,
+        isDragging,
+        modifications: displayedModifications,
+        onRowDragStart,
+        onRowDragEnd,
+        onMoveModifications,
+    } = useModificationMove({ modifications, isFetching, currentTargetStep });
+
+    const {
+        isDeleting,
+        isDialogOpen: isDeleteDialogOpen,
+        count: deletionCount,
+        openDialog: openDeleteDialog,
+        closeDialog: closeDeleteDialog,
+        confirm: confirmDeletion,
+    } = useModificationDeletion({
+        onSuccess: () => {
+            setModificationUuidsToReset(selectedRows.map(({ uuid }) => uuid));
+            setSelectedRows([]);
+        },
+    });
 
     const isPending = isDeleting || isMoving;
-    const isTableDisabled = isFetching || isPending || deletionTargets !== null;
+    const isTableDisabled = isFetching || isPending || isDeleteDialogOpen;
     const isActionDisabled = isTableDisabled || isDragging;
-    const hasSelection = selectedRows.length > 0;
-    const deletionCount = deletionTargets?.length ?? 0;
-
-    const columns = useMemo(() => createColumns(hasSelection), [hasSelection]);
 
     const editModification = useCallback(
         (modification: NetworkModificationMetadata) => {
@@ -101,47 +115,9 @@ export function ModificationsConfigurationTable({
         [isActionDisabled, hasSelection, onEdit]
     );
 
-    const openDeleteDialog = useCallback(
-        (rows: NetworkModificationMetadata[]) => {
-            if (!isActionDisabled && rows.length > 0) {
-                setDeletionTargets(rows.map(({ uuid }) => uuid));
-            }
-        },
-        [isActionDisabled]
-    );
-
     const deletionActions = useMemo(
         () => ({ disabled: isActionDisabled, hasSelection, onDelete: openDeleteDialog }),
         [isActionDisabled, hasSelection, openDeleteDialog]
-    );
-
-    const confirmDeletion = async () => {
-        if (isPending || isConfirmingDeletion || !deletionTargets?.length) {
-            return;
-        }
-        setIsConfirmingDeletion(true);
-        try {
-            const result = await deleteModifications({ uuids: deletionTargets.join(',') });
-            if (!result.error) {
-                setModificationUuidsToReset(selectedRows.map(({ uuid }) => uuid));
-                setSelectedRows([]);
-                setDeletionTargets(null);
-            }
-        } finally {
-            setIsConfirmingDeletion(false);
-        }
-    };
-
-    const handleMoveModifications = useCallback<NonNullable<ModificationTableProps['onMoveModifications']>>(
-        (moves) =>
-            moves.reduce<Promise<unknown>>(
-                (previous, modificationMoveInfos) =>
-                    previous.then(() =>
-                        moveModification({ targetStep: currentTargetStep, modificationMoveInfos }).unwrap()
-                    ),
-                Promise.resolve()
-            ),
-        [currentTargetStep, moveModification]
     );
 
     return (
@@ -176,12 +152,12 @@ export function ModificationsConfigurationTable({
                 <NetworkModificationsTable
                     columns={columns}
                     handleCellClick={editModification}
-                    modifications={modifications}
+                    modifications={displayedModifications}
                     isFetchingModifications={isFetching}
-                    onRowDragStart={() => setIsDragging(true)}
-                    onRowDragEnd={() => setIsDragging(false)}
+                    onRowDragStart={onRowDragStart}
+                    onRowDragEnd={onRowDragEnd}
                     onSelectedRowsChange={setSelectedRows}
-                    onMoveModifications={handleMoveModifications}
+                    onMoveModifications={onMoveModifications}
                     isRowDragDisabled={isTableDisabled}
                     isDisabled={isTableDisabled}
                     modificationUuidsToReset={modificationUuidsToReset}
@@ -192,10 +168,10 @@ export function ModificationsConfigurationTable({
                 />
             </ModificationDeletionContext.Provider>
             <DeleteDialog
-                open={deletionTargets !== null}
+                open={isDeleteDialogOpen}
                 title={<FormattedMessage id="ModificationConfigDeleteDialogTitle" values={{ count: deletionCount }} />}
                 isDeleting={isDeleting}
-                onClose={() => setDeletionTargets(null)}
+                onClose={closeDeleteDialog}
                 onConfirm={confirmDeletion}
             >
                 <FormattedMessage id="ModificationConfigDeleteDialogContent" values={{ count: deletionCount }} />

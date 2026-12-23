@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
     isMoving: false,
     onEdit: vi.fn(),
     onAdd: vi.fn(),
+    snackWarning: vi.fn(),
 }));
 
 vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
@@ -40,6 +41,7 @@ vi.mock('@gridsuite/commons-ui', async (importOriginal) => ({
     NameCellRenderer: () => null,
     NameHeaderRenderer: () => null,
     networkModificationTableStyles: { columnCell: { select: {}, modificationName: {} } },
+    useSnackMessage: () => ({ snackWarning: mocks.snackWarning }),
     NetworkModificationsTable: (props: TableProps) => {
         mocks.tableProps = props;
         const { modifications } = props;
@@ -97,7 +99,8 @@ function renderTable(
     props: Partial<ComponentProps<typeof ModificationsConfigurationTable>> = {},
     locale: 'en' | 'fr' = 'en'
 ) {
-    return render(
+    const buttonAddRef = createRef<HTMLButtonElement>();
+    const table = (overrides: typeof props) => (
         <IntlProvider
             locale={locale}
             messages={{
@@ -112,11 +115,13 @@ function renderTable(
                 currentTargetStep={ModificationTargetStep.ESTIM_MODIFICATIONS}
                 onEdit={mocks.onEdit}
                 handleNewModification={mocks.onAdd}
-                buttonAddRef={createRef()}
-                {...props}
+                buttonAddRef={buttonAddRef}
+                {...overrides}
             />
         </IntlProvider>
     );
+    const { rerender } = render(table(props));
+    return (updatedProps: typeof props) => rerender(table({ ...props, ...updatedProps }));
 }
 
 describe('ModificationsConfigurationTable', () => {
@@ -161,7 +166,7 @@ describe('ModificationsConfigurationTable', () => {
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
         await waitFor(() =>
             expect(mocks.deleteModifications).toHaveBeenCalledWith({
-                uuids: rows[1].uuid,
+                uuids: [rows[1].uuid],
             })
         );
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -197,19 +202,28 @@ describe('ModificationsConfigurationTable', () => {
 
     it.each([1, 2])('confirms deletion of %s selected rows', async (count) => {
         renderTable();
-        act(() => getTableProps().onSelectedRowsChange(rows.slice(0, count), false));
+        const selection = rows.slice(0, count);
+        const uuids = selection.map(({ uuid }) => uuid);
+        act(() => getTableProps().onSelectedRowsChange(selection, false));
         fireEvent.click(screen.getByRole('button', { name: 'Delete selected modifications' }));
         expect(mocks.deleteModifications).not.toHaveBeenCalled();
         expect(getTableProps().isRowDragDisabled).toBe(true);
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
-        await waitFor(() =>
-            expect(mocks.deleteModifications).toHaveBeenCalledWith({
-                uuids: rows
-                    .slice(0, count)
-                    .map(({ uuid }) => uuid)
-                    .join(','),
-            })
-        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(mocks.deleteModifications).toHaveBeenCalledWith({ uuids });
+        expect(getTableProps().modificationUuidsToReset).toEqual(uuids);
+        expect(screen.getByRole('button', { name: 'Delete selected modifications' })).toBeDisabled();
+    });
+
+    it('keeps the deletion count visible while the dialog closes', () => {
+        renderTable();
+        act(() => getTableProps().onSelectedRowsChange(rows, false));
+        fireEvent.click(screen.getByRole('button', { name: 'Delete selected modifications' }));
+        const dialog = screen.getByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+        expect(dialog).toHaveTextContent('Delete 2 modifications');
+        expect(getTableProps().isRowDragDisabled).toBe(false);
     });
 
     it('keeps the confirmation and selection when deletion fails', async () => {
@@ -259,10 +273,33 @@ describe('ModificationsConfigurationTable', () => {
         expect(mocks.onEdit).toHaveBeenCalledWith(rows[0]);
     });
 
+    it.each([
+        ['a reordered list', [...rows].reverse(), false],
+        ['a shorter list', rows.slice(0, 1), false],
+        ['a pending refresh', rows, true],
+    ] as const)('cancels a drag if there is %s', (_scenario, modifications, isFetching) => {
+        const updateTable = renderTable();
+        act(() => getTableProps().onRowDragStart());
+        updateTable({ modifications, isFetching });
+
+        expect(getTableProps().modifications).toBe(rows);
+        expect(getTableProps().onMoveModifications).toBeUndefined();
+        act(() => getTableProps().onRowDragEnd());
+
+        expect(getTableProps().modifications).toBe(modifications);
+        expect(mocks.moveModification).not.toHaveBeenCalled();
+        expect(mocks.snackWarning).toHaveBeenCalledExactlyOnceWith({ messageId: 'ModificationConfigDragStale' });
+    });
+
     it.each(Object.values(ModificationTargetStep))('forwards a single move for step %s', async (targetStep) => {
         renderTable({ currentTargetStep: targetStep });
         const move = { modificationUuid: rows[0].uuid, sourceCompositeUuid: null, insertBeforeUuid: null };
-        await act(async () => getTableProps().onMoveModifications!([move]));
+        act(() => getTableProps().onRowDragStart());
+        const { onRowDragEnd, onMoveModifications } = getTableProps();
+        await act(async () => {
+            onRowDragEnd();
+            await onMoveModifications!([move]);
+        });
         expect(mocks.moveModification).toHaveBeenCalledExactlyOnceWith({
             targetStep,
             modificationMoveInfos: move,
@@ -293,8 +330,33 @@ describe('ModificationsConfigurationTable', () => {
         renderTable();
         await act(async () => {
             const moves = [{ modificationUuid: rows[0].uuid }, { modificationUuid: rows[1].uuid }];
-            await expect(getTableProps().onMoveModifications!(moves)).rejects.toBe(error);
+            await expect(getTableProps().onMoveModifications!(moves)).rejects.toThrow('Move failed');
         });
         expect(mocks.moveModification).toHaveBeenCalledOnce();
+    });
+
+    it('passes structured RTK Query errors to the shared table as problem details', async () => {
+        mocks.moveModification.mockReturnValue({
+            unwrap: vi.fn().mockRejectedValue({
+                status: 400,
+                data: {
+                    status: 400,
+                    detail: 'The target modification no longer exists.',
+                    server: 'snapshot-refiner-server',
+                    timestamp: '2026-12-23T20:00:00Z',
+                    traceId: 'trace-123',
+                },
+            }),
+        });
+        renderTable();
+        await act(async () => {
+            await expect(
+                getTableProps().onMoveModifications!([{ modificationUuid: rows[0].uuid }])
+            ).rejects.toMatchObject({
+                message: 'The target modification no longer exists.',
+                serverName: 'snapshot-refiner-server',
+                traceId: 'trace-123',
+            });
+        });
     });
 });
