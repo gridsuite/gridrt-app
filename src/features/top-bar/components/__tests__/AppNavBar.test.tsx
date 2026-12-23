@@ -63,12 +63,26 @@ describe('AppNavBar', () => {
         );
     });
 
-    it('only shows the manual history tab in sandbox mode', () => {
+    it('only shows the manual history and the workspace modifications configuration tabs in sandbox mode', () => {
         renderAppNavBar(getTab(APP_PATHS.processHistory.manual));
 
         expect(screen.getByRole('tab', { name: 'Manual process history' })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tab', { name: 'Modifications configuration' })).toHaveAttribute(
+            'href',
+            APP_PATHS.sandboxModificationsConfiguration
+        );
         expect(screen.queryByRole('tab', { name: 'Automatic process history' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('tab', { name: 'Modifications configuration' })).not.toBeInTheDocument();
+    });
+
+    it('selects the workspace modifications configuration tab on its route', () => {
+        renderAppNavBar(getTab(APP_PATHS.sandboxModificationsConfiguration));
+
+        expect(screen.getByRole('tab', { name: 'Modifications configuration' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        expect(screen.getByRole('tab', { name: 'Manual process history' })).toHaveAttribute('aria-selected', 'false');
+        expect(screen.getAllByRole('tab')).toHaveLength(2);
     });
 
     it('shows the auto mode tabs with none selected when there is no current tab', () => {

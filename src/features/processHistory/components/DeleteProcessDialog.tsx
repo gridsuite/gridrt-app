@@ -6,7 +6,7 @@
  */
 
 import { FormattedMessage } from 'react-intl';
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
+import { ConfirmationDialog } from 'shared/ui/ConfirmationDialog';
 
 type DeleteProcessDialogProps = {
     open: boolean;
@@ -24,23 +24,17 @@ export function DeleteProcessDialog({
     isDeleting,
 }: Readonly<DeleteProcessDialogProps>) {
     return (
-        <Dialog open={open} onClose={isDeleting ? undefined : onClose} aria-labelledby="delete-process-title">
-            <DialogTitle id="delete-process-title">
-                <FormattedMessage id="processHistory.deleteDialogTitle" values={{ count }} />
-            </DialogTitle>
-            <DialogContent>
-                <DialogContentText sx={{ color: 'text.primary' }}>
-                    <FormattedMessage id="processHistory.deleteDialogContent" values={{ count }} />
-                </DialogContentText>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={onClose} disabled={isDeleting}>
-                    <FormattedMessage id="processHistory.cancelSelection" />
-                </Button>
-                <Button variant="contained" color="error" disabled={isDeleting} onClick={onConfirm}>
-                    <FormattedMessage id="processHistory.deleteSelected" />
-                </Button>
-            </DialogActions>
-        </Dialog>
+        <ConfirmationDialog
+            id="delete-process"
+            open={open}
+            title={<FormattedMessage id="processHistory.deleteDialogTitle" values={{ count }} />}
+            content={<FormattedMessage id="processHistory.deleteDialogContent" values={{ count }} />}
+            cancelLabel={<FormattedMessage id="processHistory.cancelSelection" />}
+            confirmLabel={<FormattedMessage id="processHistory.deleteSelected" />}
+            confirmColor="error"
+            isPending={isDeleting}
+            onClose={onClose}
+            onConfirm={onConfirm}
+        />
     );
 }

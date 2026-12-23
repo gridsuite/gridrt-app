@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
@@ -13,25 +13,36 @@ import ModificationsConfiguration from '../ModificationsConfiguration';
 import type ModificationsConfigurationContent from '../ModificationsConfigurationContent';
 import type ModificationsConfigurationSidebar from '../ModificationsConfigurationSidebar';
 
-const { loadModifications, snackError } = vi.hoisted(() => ({
+const { loadModifications, loadWorkspaceModifications } = vi.hoisted(() => ({
     loadModifications: vi.fn().mockResolvedValue(undefined),
-    snackError: vi.fn(),
-}));
-
-vi.mock('@gridsuite/commons-ui', () => ({
-    useSnackMessage: () => ({ snackError }),
+    loadWorkspaceModifications: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
     ...(await importOriginal<typeof import('shared/api/snapshot-refiner-api')>()),
-    useLazyGetConfigurationModificationsQuery: () => [loadModifications, { isFetching: false, isError: false }],
+    useLazyGetConfigurationModificationsQuery: () => [
+        loadModifications,
+        { currentData: [{ uuid: 'nominal-modification' }], isFetching: false, isError: false },
+    ],
+    useLazyGetWorkspaceModificationsQuery: () => [
+        loadWorkspaceModifications,
+        { currentData: [{ uuid: 'workspace-modification' }], isFetching: false, isError: false },
+    ],
 }));
 
 vi.mock('../ModificationsConfigurationContent', () => ({
-    default: ({ reFetchModifications }: ComponentProps<typeof ModificationsConfigurationContent>) => (
-        <button type="button" onClick={reFetchModifications}>
-            Refresh modifications
-        </button>
+    default: ({
+        reFetchModifications,
+        workspaceId,
+        modifications,
+    }: ComponentProps<typeof ModificationsConfigurationContent>) => (
+        <>
+            <button type="button" onClick={reFetchModifications}>
+                Refresh modifications
+            </button>
+            <span>{`workspace: ${workspaceId ?? 'none'}`}</span>
+            <span>{`modifications: ${modifications.map(({ uuid }) => uuid).join()}`}</span>
+        </>
     ),
 }));
 
@@ -50,50 +61,76 @@ vi.mock('../ModificationsConfigurationSidebar', () => ({
 describe('ModificationsConfiguration refresh callback', () => {
     beforeEach(() => {
         loadModifications.mockClear();
-        snackError.mockClear();
-    });
-
-    it('shows an error snackbar when the initial request rejects', async () => {
-        loadModifications.mockRejectedValueOnce(new Error('Loading failed'));
-        render(<ModificationsConfiguration />);
-
-        await waitFor(() => {
-            expect(snackError).toHaveBeenCalledWith({ messageId: 'getConfigurationModifications' });
-        });
-    });
-
-    it('shows an error snackbar when refreshing rejects', async () => {
-        render(<ModificationsConfiguration />);
-        loadModifications.mockRejectedValueOnce(new Error('Loading failed'));
-
-        fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
-
-        await waitFor(() => {
-            expect(snackError).toHaveBeenCalledWith({ messageId: 'getConfigurationModifications' });
-        });
+        loadWorkspaceModifications.mockClear();
     });
 
     it.each(Object.values(ModificationTargetStep))(
         'requests fresh modifications for the selected step %s',
         (targetStep) => {
-            render(<ModificationsConfiguration />);
+            render(<ModificationsConfiguration source={{ type: 'nominal' }} />);
 
             expect(loadModifications).toHaveBeenLastCalledWith({
                 targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
             });
 
             fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
-            expect(loadModifications).toHaveBeenLastCalledWith(
-                { targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS },
-                false
-            );
+            expect(loadModifications).toHaveBeenLastCalledWith({
+                targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
+            });
 
             fireEvent.click(screen.getByRole('button', { name: targetStep }));
             expect(loadModifications).toHaveBeenLastCalledWith({ targetStep });
 
             fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
-            expect(loadModifications).toHaveBeenLastCalledWith({ targetStep }, false);
+            expect(loadModifications).toHaveBeenLastCalledWith({ targetStep });
             expect(loadModifications).toHaveBeenCalledTimes(4);
+            expect(loadWorkspaceModifications).not.toHaveBeenCalled();
         }
     );
+
+    it('shows the modifications of the nominal configuration without workspace', () => {
+        render(<ModificationsConfiguration source={{ type: 'nominal' }} />);
+
+        expect(screen.getByText('workspace: none')).toBeInTheDocument();
+        expect(screen.getByText('modifications: nominal-modification')).toBeInTheDocument();
+    });
+
+    it.each(Object.values(ModificationTargetStep))(
+        'requests the modifications of the step %s of the workspace',
+        (targetStep) => {
+            render(<ModificationsConfiguration source={{ type: 'workspace', workspaceId: 'workspace-1' }} />);
+
+            expect(screen.getByText('workspace: workspace-1')).toBeInTheDocument();
+            expect(screen.getByText('modifications: workspace-modification')).toBeInTheDocument();
+            expect(loadWorkspaceModifications).toHaveBeenLastCalledWith({
+                workspaceId: 'workspace-1',
+                targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
+            });
+
+            fireEvent.click(screen.getByRole('button', { name: targetStep }));
+            expect(loadWorkspaceModifications).toHaveBeenLastCalledWith({ workspaceId: 'workspace-1', targetStep });
+
+            fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
+            expect(loadWorkspaceModifications).toHaveBeenLastCalledWith({ workspaceId: 'workspace-1', targetStep });
+            expect(loadWorkspaceModifications).toHaveBeenCalledTimes(3);
+            expect(loadModifications).not.toHaveBeenCalled();
+        }
+    );
+
+    it('shows every step without modification and without loading any when there is no configuration', () => {
+        render(<ModificationsConfiguration source={{ type: 'none' }} />);
+
+        Object.values(ModificationTargetStep).forEach((targetStep) => {
+            expect(screen.getByRole('button', { name: targetStep })).toBeInTheDocument();
+        });
+        expect(screen.getByText('workspace: none')).toBeInTheDocument();
+        expect(screen.getByText('modifications:')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: ModificationTargetStep.LOADFLOW_MODIFICATIONS }));
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
+
+        expect(screen.getByText('modifications:')).toBeInTheDocument();
+        expect(loadModifications).not.toHaveBeenCalled();
+        expect(loadWorkspaceModifications).not.toHaveBeenCalled();
+    });
 });

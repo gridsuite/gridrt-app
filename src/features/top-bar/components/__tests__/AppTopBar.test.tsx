@@ -83,6 +83,24 @@ describe('AppTopBar', () => {
         expect(mocks.runDialogProps?.processType).toBe(ProcessType.Auto);
     });
 
+    it.each([
+        [APP_PATHS.modificationsConfiguration, true],
+        [APP_PATHS.sandboxModificationsConfiguration, false],
+    ])('stays on the modifications configuration when toggling the sandbox mode from %s', async (path, toSandbox) => {
+        const user = userEvent.setup();
+        renderAppTopBar(undefined, path);
+
+        await user.click(screen.getByRole('switch'));
+
+        const tab = screen.getByRole('tab', { name: 'Modifications configuration' });
+        expect(tab).toHaveAttribute('aria-selected', 'true');
+        expect(tab).toHaveAttribute(
+            'href',
+            toSandbox ? APP_PATHS.sandboxModificationsConfiguration : APP_PATHS.modificationsConfiguration
+        );
+        expect(mocks.runDialogProps?.processType).toBe(toSandbox ? ProcessType.Manual : ProcessType.Auto);
+    });
+
     it('does not render a toolbar when no user is authenticated', () => {
         const { container } = renderAppTopBar(null);
 

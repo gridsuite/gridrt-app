@@ -8,15 +8,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CreateModificationApiArg } from 'shared/api/snapshot-refiner-api';
+import type { CreateWorkspaceModificationApiArg } from 'shared/api/snapshot-refiner-api';
 import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
 import messagesEn from 'shared/translations/en/common.json';
 import messagesFr from 'shared/translations/fr/common.json';
 import ModificationsConfigurationContent from '../ModificationsConfigurationContent';
 
+const WORKSPACE_ID = 'workspace-1';
+
 const mocks = vi.hoisted(() => ({
     createModification: vi.fn(),
-    dialogProps: null as null | { onCreate?: unknown },
+    dialogProps: null as null | { onCreate?: unknown; modificationUuid?: string; isReadOnly?: boolean },
     snackSuccess: vi.fn(),
 }));
 
@@ -24,8 +26,16 @@ vi.mock('@gridsuite/commons-ui', () => ({
     BASE_MODIFICATION_TABLE_COLUMNS: { NAME: { id: 'name' } },
     EquipmentType: { SUBSTATION: 'SUBSTATION' },
     GetEditableModificationDialogs: () => new Map([['SUBSTATION_CREATION', {}]]),
-    ModificationDialog: ({ onCreate }: { onCreate?: unknown }) => {
-        mocks.dialogProps = { onCreate };
+    ModificationDialog: ({
+        onCreate,
+        modificationUuid,
+        isReadOnly,
+    }: {
+        onCreate?: unknown;
+        modificationUuid?: string;
+        isReadOnly?: boolean;
+    }) => {
+        mocks.dialogProps = { onCreate, modificationUuid, isReadOnly };
         return <div data-testid="modification-dialog" />;
     },
     ModificationType: {
@@ -41,20 +51,32 @@ vi.mock('@gridsuite/commons-ui', () => ({
             Select modification
         </button>
     ),
-    NetworkModificationsTable: () => null,
+    NetworkModificationsTable: ({
+        handleCellClick,
+    }: {
+        handleCellClick: (modification: { uuid: string; type: string }) => void;
+    }) => (
+        <button type="button" onClick={() => handleCellClick({ uuid: 'modification-1', type: 'SUBSTATION_CREATION' })}>
+            Existing modification
+        </button>
+    ),
     networkModificationTableStyles: { columnCell: { modificationName: {} } },
     useSnackMessage: () => ({ snackSuccess: mocks.snackSuccess }),
 }));
 
 vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
     ...(await importOriginal<typeof import('shared/api/snapshot-refiner-api')>()),
-    useCreateModificationMutation: () => [mocks.createModification],
+    useCreateWorkspaceModificationMutation: () => [mocks.createModification],
 }));
 
-const renderContent = (locale: 'en' | 'fr') => {
+const renderContent = (
+    locale: 'en' | 'fr',
+    { workspaceId }: { workspaceId?: string } = { workspaceId: WORKSPACE_ID }
+) =>
     render(
         <IntlProvider locale={locale} messages={locale === 'en' ? messagesEn : messagesFr}>
             <ModificationsConfigurationContent
+                workspaceId={workspaceId}
                 modifications={[]}
                 isFetching={false}
                 currentTargetStep={ModificationTargetStep.ESTIM_MODIFICATIONS}
@@ -62,6 +84,9 @@ const renderContent = (locale: 'en' | 'fr') => {
             />
         </IntlProvider>
     );
+
+const selectNewModification = (locale: 'en' | 'fr') => {
+    renderContent(locale);
     fireEvent.click(screen.getByRole('button', { name: 'Select modification' }));
 };
 
@@ -70,13 +95,13 @@ const getCreateHandler = () => {
     if (typeof onCreate !== 'function') {
         throw new Error('Creation handler was not passed to the dialog');
     }
-    return onCreate as (dto: CreateModificationApiArg['body']) => Promise<void>;
+    return onCreate as (dto: CreateWorkspaceModificationApiArg['body']) => Promise<void>;
 };
 
 describe('ModificationsConfigurationContent creation feedback', () => {
     beforeEach(() => {
         mocks.createModification.mockReset();
-        mocks.createModification.mockReturnValue({ unwrap: () => Promise.resolve('created') });
+        mocks.createModification.mockReturnValue({ unwrap: () => Promise.resolve() });
         mocks.dialogProps = null;
         mocks.snackSuccess.mockReset();
     });
@@ -85,23 +110,27 @@ describe('ModificationsConfigurationContent creation feedback', () => {
         ['en', 'Modification created successfully'],
         ['fr', 'Modification créée avec succès'],
     ] as const)('shows a success snackbar after creation resolves in %s', async (locale, expectedMessage) => {
-        let resolveMutation!: (value: string) => void;
-        const mutation = new Promise<string>((resolve) => {
+        let resolveMutation!: () => void;
+        const mutation = new Promise<void>((resolve) => {
             resolveMutation = resolve;
         });
         mocks.createModification.mockReturnValue({ unwrap: () => mutation });
-        renderContent(locale);
+        selectNewModification(locale);
 
-        const dto = { name: 'new modification' };
+        const dto = {
+            type: 'COMPOSITE_MODIFICATION',
+            name: 'new modification',
+        };
         const creation = getCreateHandler()(dto);
 
         expect(mocks.createModification).toHaveBeenCalledWith({
+            workspaceId: WORKSPACE_ID,
             targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
             body: dto,
         });
         expect(mocks.snackSuccess).not.toHaveBeenCalled();
 
-        resolveMutation('created');
+        resolveMutation();
         await creation;
 
         expect(mocks.snackSuccess).toHaveBeenCalledWith({ messageTxt: expectedMessage });
@@ -110,9 +139,51 @@ describe('ModificationsConfigurationContent creation feedback', () => {
     it('does not show a success snackbar when creation fails', async () => {
         const error = new Error('request failed');
         mocks.createModification.mockReturnValue({ unwrap: () => Promise.reject(error) });
+        selectNewModification('en');
+
+        await expect(
+            getCreateHandler()({
+                type: 'COMPOSITE_MODIFICATION',
+                name: 'new modification',
+            })
+        ).rejects.toBe(error);
+        expect(mocks.snackSuccess).not.toHaveBeenCalled();
+    });
+});
+
+describe('ModificationsConfigurationContent edition', () => {
+    beforeEach(() => {
+        mocks.createModification.mockReset();
+        mocks.dialogProps = null;
+    });
+
+    it('allows to add and edit the modifications of a workspace', () => {
         renderContent('en');
 
-        await expect(getCreateHandler()({ name: 'new modification' })).rejects.toBe(error);
-        expect(mocks.snackSuccess).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'Add modification' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Select modification' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Existing modification' }));
+
+        expect(screen.getByTestId('modification-dialog')).toBeInTheDocument();
+        expect(mocks.dialogProps?.modificationUuid).toBe('modification-1');
+        expect(mocks.dialogProps?.isReadOnly).toBe(false);
+    });
+
+    it('shows the modifications of the nominal configuration read-only', () => {
+        renderContent('en', {});
+
+        expect(screen.queryByRole('button', { name: 'Add modification' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Select modification' })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Existing modification' }));
+
+        expect(screen.getByTestId('modification-dialog')).toBeInTheDocument();
+        expect(mocks.dialogProps).toEqual({
+            onCreate: undefined,
+            modificationUuid: 'modification-1',
+            isReadOnly: true,
+        });
+        expect(mocks.createModification).not.toHaveBeenCalled();
     });
 });

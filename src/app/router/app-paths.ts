@@ -13,6 +13,8 @@ export const APP_PATHS = {
     logoutCallback: '/logout-callback',
     notFound: '*',
     modificationsConfiguration: '/modifications-configuration',
+    // not nested under the path above, which would match it as the tab of the auto mode
+    sandboxModificationsConfiguration: '/sandbox/modifications-configuration',
     processHistory: {
         auto: '/process-history/auto',
         manual: '/process-history/manual',
