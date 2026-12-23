@@ -49,6 +49,14 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/v1/process/${queryArg.processUuid}/summary`,
       }),
     }),
+    getProcessDiagnostic: build.query<
+      GetProcessDiagnosticApiResponse,
+      GetProcessDiagnosticApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/process/${queryArg.processUuid}/diagnostic`,
+      }),
+    }),
     getAllProcessExecutions: build.query<
       GetAllProcessExecutionsApiResponse,
       GetAllProcessExecutionsApiArg
@@ -96,6 +104,12 @@ export type DeleteProcessExecutionApiArg = {
 export type GetProcessSummaryApiResponse =
   /** status 200 Process execution summary for given UUID */ ProcessExecutionSummary;
 export type GetProcessSummaryApiArg = {
+  /** Process execution UUID */
+  processUuid: string;
+};
+export type GetProcessDiagnosticApiResponse =
+  /** status 200 Diagnostic help for given UUID */ ProcessDiagnostic;
+export type GetProcessDiagnosticApiArg = {
   /** Process execution UUID */
   processUuid: string;
 };
@@ -227,6 +241,42 @@ export type PowsyblWsProblemDetail = {
     [key: string]: any;
   };
 };
+export type OutOfBoundMeasurement = {
+  /** Equipment id */
+  equipmentId: string;
+  /** Measurement type */
+  measurementType: MeasurementType;
+  /** Difference between the measured and the estimated values */
+  differenceValue: number;
+};
+export type RecurrentConvergenceBus = {
+  /** Bus id as reported by the state estimation */
+  busId: string;
+  /** Number of 'Variation de tension max' and 'Variation de phase max' messages for this bus */
+  occurrences: number;
+};
+export type InvalidatedMeasurement = {
+  /** Equipment id as reported by the state estimation */
+  equipmentId: string;
+  /** Measurement type; UNKNOWN when the state estimation label is not recognized */
+  measurementType: MeasurementType;
+};
+export type ProcessDiagnostic = {
+  /** Process id */
+  processUuid: string;
+  /** Name of the diagnosed state estimation step; absent when the process has no state estimation */
+  estimationStepName?: string | null;
+  /** Availability of the state estimation result used for the out-of-bound measurements */
+  estimationResultAvailability: DataAvailability;
+  /** Availability of the state estimation report used for the recurrent convergence messages and the invalidated measurements */
+  estimationReportAvailability: DataAvailability;
+  /** Measurements with the largest out-of-bound differences, sorted by decreasing absolute difference */
+  largestOutOfBoundMeasurements: OutOfBoundMeasurement[];
+  /** Buses frequently reported in the state estimation convergence traces, sorted by decreasing occurrences */
+  recurrentConvergenceBuses: RecurrentConvergenceBus[];
+  /** Measurements invalidated as erroneous by the state estimation, sorted by equipment id and measurement type */
+  invalidatedMeasurements: InvalidatedMeasurement[];
+};
 export enum CaseDeletionStatus {
   None = "NONE",
   Failed = "FAILED",
@@ -294,11 +344,27 @@ export enum Type {
   NbIter = "NB_ITER",
   TransitsPerdus = "TRANSITS_PERDUS",
 }
+export enum DataAvailability {
+  Available = "AVAILABLE",
+  Unavailable = "UNAVAILABLE",
+}
+export enum MeasurementType {
+  Tension = "TENSION",
+  TransActOr = "TRANS_ACT_OR",
+  TransActEx = "TRANS_ACT_EX",
+  TransReaOr = "TRANS_REA_OR",
+  TransReaEx = "TRANS_REA_EX",
+  InjAct = "INJ_ACT",
+  InjRea = "INJ_REA",
+  PuissHvdc = "PUISS_HVDC",
+  Unknown = "UNKNOWN",
+}
 export const {
   useMoveModificationMutation,
   useDeleteModificationsMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,
+  useGetProcessDiagnosticQuery,
   useGetAllProcessExecutionsQuery,
 } = injectedRtkApi;

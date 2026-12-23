@@ -8,14 +8,18 @@
 
 import { Alert, Box, Button, Stack } from '@mui/material';
 import { FormattedDate, FormattedMessage } from 'react-intl';
-import { useGetProcessSummaryQuery } from '../../shared/api/snapshot-refiner-api';
+import { Status, useGetProcessSummaryQuery } from '../../shared/api/snapshot-refiner-api';
 import { Loader } from '../../shared/ui/Loader';
 import ProcessOutcomeSummary from './components/ProcessOutcomeSummary';
+import ProcessDiagnostic from './components/ProcessDiagnostic';
 import { displayDuration, isValidDate } from './processHistorySummaryUtils';
 import QuickInfo from './components/QuickInfo';
 import SummaryHeader from './components/SummaryHeader';
 
-function ProcessHistorySummary({ processId }: Readonly<{ processId: string }>) {
+function ProcessHistorySummary({
+    processId,
+    showDiagnostic = false,
+}: Readonly<{ processId: string; showDiagnostic?: boolean }>) {
     const summaryQuery = useGetProcessSummaryQuery({ processUuid: processId });
     const summary = summaryQuery.currentData;
 
@@ -67,6 +71,14 @@ function ProcessHistorySummary({ processId }: Readonly<{ processId: string }>) {
                 {duration && <QuickInfo titleKey="Duration">{duration}</QuickInfo>}
             </Stack>
             <ProcessOutcomeSummary summary={summary} />
+            {showDiagnostic && (
+                // keyed by process so that the diagnostic is closed when switching to another process
+                <ProcessDiagnostic
+                    key={summary.processUuid}
+                    processUuid={summary.processUuid}
+                    disabled={summary.status === Status.Running}
+                />
+            )}
         </Stack>
     );
 }

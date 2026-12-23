@@ -20,6 +20,7 @@ const config: ConfigFile = {
         'getAllProcessExecutions',
         'getProcessExecution',
         'getProcessSummary',
+        'getProcessDiagnostic',
         'deleteProcessExecution',
         'deleteModifications',
         'moveModification',
