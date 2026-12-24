@@ -51,8 +51,9 @@ export default function ModificationsConfiguration({ source }: Readonly<{ source
     );
     const { loadModifications, modifications, isFetching } = useConfigurationModifications(source);
 
+    // the request errors are notified by the RTK Query error middleware, only an unexpected error is logged here
     useEffect(() => {
-        loadModifications(modificationConfigurations[0].id);
+        loadModifications(modificationConfigurations[0].id).catch((error) => console.error(error));
     }, [loadModifications]);
 
     const handleSelectConfiguration = async (targetStep: ModificationTargetStep) => {
@@ -61,7 +62,7 @@ export default function ModificationsConfiguration({ source }: Readonly<{ source
     };
 
     const reFetchModifications = useCallback(() => {
-        loadModifications(selectedTargetStep);
+        loadModifications(selectedTargetStep).catch((error) => console.error(error));
     }, [loadModifications, selectedTargetStep]);
 
     return (

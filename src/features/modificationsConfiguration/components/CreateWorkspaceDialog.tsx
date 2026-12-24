@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
     Box,
@@ -33,7 +33,7 @@ export function CreateWorkspaceDialog({ open, isCreating, onClose, onCreate }: R
     const [name, setName] = useState('');
     const trimmedName = name.trim();
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (trimmedName) {
             onCreate(trimmedName);

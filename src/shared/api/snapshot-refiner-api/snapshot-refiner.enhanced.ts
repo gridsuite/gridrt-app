@@ -52,7 +52,7 @@ export const snapshotRefinerApi = snapshotRefinerGeneratedApi.enhanceEndpoints<
             onQueryStarted: async (_queryArg, { dispatch, queryFulfilled }): Promise<void> => {
                 try {
                     const { data: workspace } = await queryFulfilled;
-                    dispatch(snapshotRefinerApi.util.upsertQueryData('getUserWorkspace', undefined, workspace));
+                    await dispatch(snapshotRefinerApi.util.upsertQueryData('getUserWorkspace', undefined, workspace));
                 } catch {
                     // notified by the error middleware
                 }
@@ -64,7 +64,7 @@ export const snapshotRefinerApi = snapshotRefinerGeneratedApi.enhanceEndpoints<
             onQueryStarted: async (_queryArg, { dispatch, queryFulfilled }): Promise<void> => {
                 try {
                     await queryFulfilled;
-                    dispatch(snapshotRefinerApi.util.upsertQueryData('getUserWorkspace', undefined, null));
+                    await dispatch(snapshotRefinerApi.util.upsertQueryData('getUserWorkspace', undefined, null));
                 } catch {
                     // notified by the error middleware
                 }
@@ -80,7 +80,7 @@ export const snapshotRefinerApi = snapshotRefinerGeneratedApi.enhanceEndpoints<
             onQueryStarted: async (_queryArg, { dispatch, queryFulfilled }): Promise<void> => {
                 try {
                     const { data: activeConfiguration } = await queryFulfilled;
-                    dispatch(
+                    await dispatch(
                         snapshotRefinerApi.util.upsertQueryData(
                             'getActiveConfiguration',
                             undefined,
