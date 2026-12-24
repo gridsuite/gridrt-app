@@ -9,5 +9,5 @@ export type ProcessToDownload = {
     processUuid: string;
     caseName: string;
     /** Case to duplicate when exporting to GridExplore; absent when the process saved no case */
-    resultCaseUuid?: string;
+    resultCaseUuid?: string | null;
 };

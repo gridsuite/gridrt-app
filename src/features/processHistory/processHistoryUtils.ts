@@ -196,7 +196,7 @@ const stepStartTime = (step: ProcessStepExecution) => (step.startedAt ? new Date
 export function getCaseSavingResultUuid(
     executions: ProcessExecutionInfo[],
     selectedProcessUuid: string
-): string | undefined {
+): string | null | undefined {
     const execution = executions.find(({ processUuid }) => processUuid === selectedProcessUuid);
 
     return execution?.executionSteps

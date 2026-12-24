@@ -181,7 +181,7 @@ export type DefinitiveFailure = {
   /** Failure reason */
   reason?: Reason;
   /** 1-based ordinal among recorded steps of the same computation type; applies only to state estimation and load flow */
-  attempt?: number | null;
+  attempt?: number;
 };
 export type QualityIndicator = {
   /** Quality criterion type */
@@ -195,19 +195,19 @@ export type ProcessExecutionSummary = {
   /** Process id */
   processUuid: string;
   /** Case name */
-  caseName?: string | null;
+  caseName?: string;
   /** UUID of the result case */
-  resultCaseUuid?: string | null;
+  resultCaseUuid?: string;
   /** Process execution status */
   status: Status;
   /** Process execution started at */
   startedAt: string;
   /** Process execution completed at */
-  completedAt?: string | null;
+  completedAt?: string;
   /** Process business outcome */
   outcome: Outcome;
   /** Quality Level; present only when final state estimation result is available */
-  qualityLevel?: number | null;
+  qualityLevel?: number;
   /** Definitive failure details; present only when the outcome is KO */
   definitiveFailure?: DefinitiveFailure;
   /** Computations that failed before succeeding on a later attempt */
@@ -265,7 +265,7 @@ export type ProcessDiagnostic = {
   /** Process id */
   processUuid: string;
   /** Name of the diagnosed state estimation step; absent when the process has no state estimation */
-  estimationStepName?: string | null;
+  estimationStepName?: string;
   /** Availability of the state estimation result used for the out-of-bound measurements */
   estimationResultAvailability: DataAvailability;
   /** Availability of the state estimation report used for the recurrent convergence messages and the invalidated measurements */
