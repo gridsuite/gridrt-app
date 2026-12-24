@@ -1,6 +1,40 @@
 import { snapshotRefinerBaseApi as api } from "shared/api/snapshot-refiner-api/snapshot-refiner-base-api";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
+    getUserWorkspace: build.query<
+      GetUserWorkspaceApiResponse,
+      GetUserWorkspaceApiArg
+    >({
+      query: () => ({ url: `/v1/workspaces` }),
+    }),
+    createWorkspace: build.mutation<
+      CreateWorkspaceApiResponse,
+      CreateWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces`,
+        method: "POST",
+        body: queryArg.workspaceCreation,
+      }),
+    }),
+    promoteWorkspace: build.mutation<
+      PromoteWorkspaceApiResponse,
+      PromoteWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces/${queryArg.workspaceId}/promotion`,
+        method: "POST",
+      }),
+    }),
+    deleteWorkspace: build.mutation<
+      DeleteWorkspaceApiResponse,
+      DeleteWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces/${queryArg.workspaceId}`,
+        method: "DELETE",
+      }),
+    }),
     getProcessExecution: build.query<
       GetProcessExecutionApiResponse,
       GetProcessExecutionApiArg
@@ -43,10 +77,35 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    getActiveConfiguration: build.query<
+      GetActiveConfigurationApiResponse,
+      GetActiveConfigurationApiArg
+    >({
+      query: () => ({ url: `/v1/configuration` }),
+    }),
   }),
   overrideExisting: false,
 });
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
+export type GetUserWorkspaceApiResponse =
+  /** status 200 The workspace of the user */ Workspace;
+export type GetUserWorkspaceApiArg = void;
+export type CreateWorkspaceApiResponse =
+  /** status 200 The created workspace */ Workspace;
+export type CreateWorkspaceApiArg = {
+  workspaceCreation: WorkspaceCreation;
+};
+export type PromoteWorkspaceApiResponse =
+  /** status 200 The new active NOMINAL configuration */ Configuration;
+export type PromoteWorkspaceApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
+};
+export type DeleteWorkspaceApiResponse = unknown;
+export type DeleteWorkspaceApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
+};
 export type GetProcessExecutionApiResponse =
   /** status 200 Process execution for given UUID */ ProcessExecution;
 export type GetProcessExecutionApiArg = {
@@ -77,6 +136,32 @@ export type GetAllProcessExecutionsApiResponse =
 export type GetAllProcessExecutionsApiArg = {
   /** processType */
   processType: "AUTO" | "MANUAL";
+};
+export type GetActiveConfigurationApiResponse =
+  /** status 200 Active configuration */ Configuration;
+export type GetActiveConfigurationApiArg = void;
+export type Configuration = {
+  id?: string;
+  status?: ConfigurationStatus;
+  type?: ConfigurationType;
+  parentId?: string;
+  workspaceId?: string;
+  createdAt?: string;
+  beforeEstimGroupId?: string;
+  afterEstimSuccessGroupId?: string;
+  afterEstimFailureGroupId?: string;
+  loadflowFailureBeforeEstimGroupId?: string;
+  loadflowFailureAfterEstimGroupId?: string;
+};
+export type Workspace = {
+  id?: string;
+  name?: string;
+  ownerUserId?: string;
+  createdAt?: string;
+  configuration?: Configuration;
+};
+export type WorkspaceCreation = {
+  name?: string;
 };
 export type ProcessStepExecution = {
   /** Process step execution id */
@@ -226,6 +311,14 @@ export type ProcessDiagnostic = {
   /** Measurements invalidated as erroneous by the state estimation, sorted by equipment id and measurement type */
   invalidatedMeasurements: InvalidatedMeasurement[];
 };
+export enum ConfigurationStatus {
+  Active = "ACTIVE",
+  Inactive = "INACTIVE",
+}
+export enum ConfigurationType {
+  Nominal = "NOMINAL",
+  Workspace = "WORKSPACE",
+}
 export enum CaseDeletionStatus {
   None = "NONE",
   Failed = "FAILED",
@@ -309,9 +402,14 @@ export enum MeasurementType {
   Unknown = "UNKNOWN",
 }
 export const {
+  useGetUserWorkspaceQuery,
+  useCreateWorkspaceMutation,
+  usePromoteWorkspaceMutation,
+  useDeleteWorkspaceMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,
   useGetProcessDiagnosticQuery,
   useGetAllProcessExecutionsQuery,
+  useGetActiveConfigurationQuery,
 } = injectedRtkApi;

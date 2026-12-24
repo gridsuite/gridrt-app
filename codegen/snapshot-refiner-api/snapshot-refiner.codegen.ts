@@ -22,6 +22,11 @@ const config: ConfigFile = {
         'getProcessSummary',
         'getProcessDiagnostic',
         'deleteProcessExecution',
+        'getActiveConfiguration',
+        'getUserWorkspace',
+        'createWorkspace',
+        'deleteWorkspace',
+        'promoteWorkspace',
     ],
     endpointOverrides: gatewayManagedHeaderOverrides,
 };

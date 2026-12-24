@@ -5,63 +5,341 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { createTestContext } from 'test-utils/create-test-context';
 import { server } from 'test-utils/msw/server';
-import { ModificationTargetStep, useCreateModificationMutation } from 'shared/api/snapshot-refiner-api';
+import {
+    ConfigurationStatus,
+    ConfigurationType,
+    ModificationTargetStep,
+    useGetActiveConfigurationQuery,
+    useCreateWorkspaceModificationMutation,
+    useCreateWorkspaceMutation,
+    useDeleteWorkspaceMutation,
+    useGetUserWorkspaceQuery,
+    useLazyGetWorkspaceModificationsQuery,
+    usePromoteWorkspaceMutation,
+    type Workspace,
+} from 'shared/api/snapshot-refiner-api';
 
-describe('useCreateModificationMutation', () => {
+const WORKSPACE_ID = '5d3f6c4e-1f0e-4c5a-9a59-2f1d7f0e6b1a';
+const WORKSPACES_URL = '*/snapshot-refiner/v1/workspaces';
+const ACTIVE_CONFIGURATION_URL = '*/snapshot-refiner/v1/configuration';
+const WORKSPACE_MODIFICATIONS_URL = `${WORKSPACES_URL}/${WORKSPACE_ID}/configuration/modifications`;
+
+const workspace: Workspace = {
+    id: WORKSPACE_ID,
+    name: 'draft',
+    ownerUserId: 'user1',
+    createdAt: '2026-12-21T10:00:00Z',
+    configuration: {
+        id: 'e0b0a2c5-0c43-4a0b-9d5c-7b3f61f6a2d4',
+        type: ConfigurationType.Workspace,
+        status: undefined,
+        parentId: 'd9d4357c-f7e6-4446-894b-93edf5d953b4',
+        workspaceId: WORKSPACE_ID,
+        createdAt: '2026-12-21T10:00:00Z',
+    },
+};
+
+/**
+ * Serves the given workspaces of the user, one per request, the last one being kept, no content when null
+ */
+function serveUserWorkspace(...workspaces: (Workspace | null)[]) {
+    let requests = 0;
+    server.use(
+        http.get(WORKSPACES_URL, () => {
+            const served = workspaces[Math.min(requests, workspaces.length - 1)];
+            requests += 1;
+            return served ? HttpResponse.json(served) : new HttpResponse(null, { status: 204 });
+        })
+    );
+    return () => requests;
+}
+
+const nominal = {
+    id: workspace.configuration?.parentId,
+    type: ConfigurationType.Nominal,
+    status: ConfigurationStatus.Active,
+};
+
+/**
+ * Serves the given active configurations, one per request, the last one being kept
+ */
+function serveActiveConfiguration(...configurations: object[]) {
+    let requests = 0;
+    server.use(
+        http.get(ACTIVE_CONFIGURATION_URL, () => {
+            const served = configurations[Math.min(requests, configurations.length - 1)];
+            requests += 1;
+            return HttpResponse.json(served);
+        })
+    );
+    return () => requests;
+}
+
+describe('useGetUserWorkspaceQuery', () => {
+    it('gets the workspace of the user', async () => {
+        serveUserWorkspace(workspace);
+        const { wrapper } = createTestContext();
+
+        const { result } = renderHook(() => useGetUserWorkspaceQuery(), { wrapper });
+
+        await waitFor(() => expect(result.current.data).toEqual(workspace));
+    });
+
+    it('gets null when the user has no workspace', async () => {
+        serveUserWorkspace(null);
+        const { wrapper } = createTestContext();
+
+        const { result } = renderHook(() => useGetUserWorkspaceQuery(), { wrapper });
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toBeNull();
+    });
+});
+
+describe('workspace mutations', () => {
+    it('creates a workspace with its name, which becomes at once the workspace of the user', async () => {
+        const workspaceRequests = serveUserWorkspace(null, workspace);
+        let receivedBody: unknown;
+        server.use(
+            http.post(WORKSPACES_URL, async ({ request }) => {
+                receivedBody = await request.json();
+                return HttpResponse.json(workspace);
+            })
+        );
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(
+            () => ({ userWorkspace: useGetUserWorkspaceQuery(), creation: useCreateWorkspaceMutation() }),
+            { wrapper }
+        );
+        await waitFor(() => expect(result.current.userWorkspace.isSuccess).toBe(true));
+        expect(result.current.userWorkspace.data).toBeNull();
+
+        let created: Workspace | undefined;
+        await act(async () => {
+            created = await result.current.creation[0]({ workspaceCreation: { name: 'draft' } }).unwrap();
+        });
+
+        expect(receivedBody).toEqual({ name: 'draft' });
+        expect(created).toEqual(workspace);
+        await waitFor(() => expect(result.current.userWorkspace.data).toEqual(workspace));
+        expect(workspaceRequests()).toBe(1);
+    });
+
+    it('refreshes the workspace of the user when its creation fails', async () => {
+        const workspaceRequests = serveUserWorkspace(null, workspace);
+        server.use(http.post(WORKSPACES_URL, () => HttpResponse.json({ status: 500 }, { status: 500 })));
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(
+            () => ({ userWorkspace: useGetUserWorkspaceQuery(), creation: useCreateWorkspaceMutation() }),
+            { wrapper }
+        );
+        await waitFor(() => expect(result.current.userWorkspace.isSuccess).toBe(true));
+
+        await act(async () => {
+            await expect(
+                result.current.creation[0]({ workspaceCreation: { name: 'draft' } }).unwrap()
+            ).rejects.toMatchObject({ status: 500 });
+        });
+
+        await waitFor(() => expect(result.current.userWorkspace.data).toEqual(workspace));
+        expect(workspaceRequests()).toBe(2);
+    });
+
     it.each([
-        [ModificationTargetStep.ESTIM_MODIFICATIONS, 'ESTIM_MODIFICATIONS'],
-        [ModificationTargetStep.ESTIM_FALLBACK_MODIFICATIONS, 'ESTIM_FALLBACK_MODIFICATIONS'],
-        [ModificationTargetStep.LOADFLOW_MODIFICATIONS, 'LOADFLOW_MODIFICATIONS'],
-        [ModificationTargetStep.LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS, 'LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS'],
-        [ModificationTargetStep.LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS, 'LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS'],
-    ])(
-        'posts the modification DTO for target step %s and returns the created UUID',
-        async (targetStep, expectedTargetStep) => {
-            const modificationUuid = 'd7904aaf-1c21-47cc-8e85-5f479416b3f6';
+        [404, 'snapshotRefiner.noActiveNominalConfiguration'],
+        [400, undefined],
+    ])('rejects the creation of a workspace on a %s error', async (status, businessErrorCode) => {
+        server.use(http.post(WORKSPACES_URL, () => HttpResponse.json({ status, businessErrorCode }, { status })));
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(() => useCreateWorkspaceMutation(), { wrapper });
+
+        await act(async () => {
+            await expect(result.current[0]({ workspaceCreation: { name: 'draft' } }).unwrap()).rejects.toMatchObject({
+                status,
+            });
+        });
+    });
+
+    it('deletes the workspace, the user having at once no workspace', async () => {
+        const workspaceRequests = serveUserWorkspace(workspace, null);
+        let deletedUrl: string | undefined;
+        server.use(
+            http.delete(`${WORKSPACES_URL}/:workspaceId`, ({ request }) => {
+                deletedUrl = new URL(request.url).pathname;
+                return new HttpResponse(null, { status: 200 });
+            })
+        );
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(
+            () => ({ userWorkspace: useGetUserWorkspaceQuery(), deletion: useDeleteWorkspaceMutation() }),
+            { wrapper }
+        );
+        await waitFor(() => expect(result.current.userWorkspace.data).toEqual(workspace));
+
+        await act(async () => {
+            await result.current.deletion[0]({ workspaceId: WORKSPACE_ID }).unwrap();
+        });
+
+        expect(deletedUrl).toBe(`/api/gateway/snapshot-refiner/v1/workspaces/${WORKSPACE_ID}`);
+        await waitFor(() => expect(result.current.userWorkspace.data).toBeNull());
+        expect(workspaceRequests()).toBe(1);
+    });
+
+    it('rejects the deletion of a workspace another configuration depends on, then refreshes it', async () => {
+        const workspaceRequests = serveUserWorkspace(workspace);
+        server.use(
+            http.delete(`${WORKSPACES_URL}/:workspaceId`, () =>
+                HttpResponse.json(
+                    { status: 409, businessErrorCode: 'snapshotRefiner.workspaceDeletionForbidden' },
+                    { status: 409 }
+                )
+            )
+        );
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(
+            () => ({ userWorkspace: useGetUserWorkspaceQuery(), deletion: useDeleteWorkspaceMutation() }),
+            { wrapper }
+        );
+        await waitFor(() => expect(result.current.userWorkspace.data).toEqual(workspace));
+
+        await act(async () => {
+            await expect(result.current.deletion[0]({ workspaceId: WORKSPACE_ID }).unwrap()).rejects.toMatchObject({
+                status: 409,
+            });
+        });
+
+        await waitFor(() => expect(workspaceRequests()).toBe(2));
+        expect(result.current.userWorkspace.data).toEqual(workspace);
+    });
+
+    it('promotes the workspace, its new configuration becoming at once the active one', async () => {
+        const promoted = {
+            ...workspace.configuration,
+            id: 'f3c1',
+            type: ConfigurationType.Nominal,
+            status: ConfigurationStatus.Active,
+            workspaceId: undefined,
+        };
+        const activeConfigurationRequests = serveActiveConfiguration(nominal);
+        let promotedUrl: string | undefined;
+        server.use(
+            http.post(`${WORKSPACES_URL}/:workspaceId/promotion`, ({ request }) => {
+                promotedUrl = new URL(request.url).pathname;
+                return HttpResponse.json(promoted);
+            })
+        );
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(
+            () => ({ activeConfiguration: useGetActiveConfigurationQuery(), promotion: usePromoteWorkspaceMutation() }),
+            { wrapper }
+        );
+        await waitFor(() => expect(result.current.activeConfiguration.data).toEqual(nominal));
+
+        let response: unknown;
+        await act(async () => {
+            response = await result.current.promotion[0]({ workspaceId: WORKSPACE_ID }).unwrap();
+        });
+
+        expect(promotedUrl).toBe(`/api/gateway/snapshot-refiner/v1/workspaces/${WORKSPACE_ID}/promotion`);
+        expect(response).toEqual(promoted);
+        await waitFor(() => expect(result.current.activeConfiguration.data).toEqual(promoted));
+        expect(activeConfigurationRequests()).toBe(1);
+    });
+
+    it('rejects the promotion once the active configuration has changed, then refreshes it', async () => {
+        const changed = { ...nominal, id: 'a8b2' };
+        const activeConfigurationRequests = serveActiveConfiguration(nominal, changed);
+        server.use(
+            http.post(`${WORKSPACES_URL}/:workspaceId/promotion`, () =>
+                HttpResponse.json(
+                    { status: 409, businessErrorCode: 'snapshotRefiner.workspacePromotionRejected' },
+                    { status: 409 }
+                )
+            )
+        );
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(
+            () => ({ activeConfiguration: useGetActiveConfigurationQuery(), promotion: usePromoteWorkspaceMutation() }),
+            { wrapper }
+        );
+        await waitFor(() => expect(result.current.activeConfiguration.data).toEqual(nominal));
+
+        await act(async () => {
+            await expect(result.current.promotion[0]({ workspaceId: WORKSPACE_ID }).unwrap()).rejects.toMatchObject({
+                status: 409,
+            });
+        });
+
+        await waitFor(() => expect(result.current.activeConfiguration.data).toEqual(changed));
+        expect(activeConfigurationRequests()).toBe(2);
+    });
+});
+
+describe('workspace modifications', () => {
+    it.each(Object.values(ModificationTargetStep))('gets the modifications of the step %s', async (targetStep) => {
+        const modifications = [{ uuid: 'a1', type: 'SUBSTATION_CREATION' }];
+        let receivedUrl: URL | undefined;
+        server.use(
+            http.get(WORKSPACE_MODIFICATIONS_URL, ({ request }) => {
+                receivedUrl = new URL(request.url);
+                return HttpResponse.json(modifications);
+            })
+        );
+        const { wrapper } = createTestContext();
+        const { result } = renderHook(() => useLazyGetWorkspaceModificationsQuery(), { wrapper });
+
+        await act(async () => {
+            await result.current[0]({ workspaceId: WORKSPACE_ID, targetStep });
+        });
+
+        expect(receivedUrl?.searchParams.get('targetStep')).toBe(targetStep);
+        expect(result.current[1].currentData).toEqual(modifications);
+    });
+
+    it.each(Object.values(ModificationTargetStep))(
+        'appends the modification DTO to the step %s of the workspace',
+        async (targetStep) => {
             let receivedUrl: URL | undefined;
             let receivedBody: unknown;
-
             server.use(
-                http.post('*/snapshot-refiner/v1/configuration/modifications', async ({ request }) => {
+                http.post(WORKSPACE_MODIFICATIONS_URL, async ({ request }) => {
                     receivedUrl = new URL(request.url);
                     receivedBody = await request.json();
-                    return HttpResponse.json(modificationUuid);
+                    return new HttpResponse(null, { status: 200 });
                 })
             );
-
             const { wrapper } = createTestContext();
-            const { result } = renderHook(() => useCreateModificationMutation(), { wrapper });
-            const body = { type: 'SUBSTATION_CREATION', name: 'New substation' };
-            let response: string | undefined;
+            const { result } = renderHook(() => useCreateWorkspaceModificationMutation(), { wrapper });
+            const body = {
+                type: 'SUBSTATION_CREATION',
+                name: 'New substation',
+            };
 
             await act(async () => {
-                response = await result.current[0]({ targetStep, body }).unwrap();
+                await result.current[0]({ workspaceId: WORKSPACE_ID, targetStep, body }).unwrap();
             });
 
-            expect(receivedUrl?.searchParams.get('targetStep')).toBe(expectedTargetStep);
+            expect(receivedUrl?.searchParams.get('targetStep')).toBe(targetStep);
             expect(receivedBody).toEqual(body);
-            expect(response).toBe(modificationUuid);
         }
     );
 
-    it('rejects when the server returns an error', async () => {
+    it('rejects the modification when the server returns an error', async () => {
         server.use(
-            http.post('*/snapshot-refiner/v1/configuration/modifications', () =>
-                HttpResponse.json('Invalid modification', { status: 400 })
-            )
+            http.post(WORKSPACE_MODIFICATIONS_URL, () => HttpResponse.json('Invalid modification', { status: 400 }))
         );
-
         const { wrapper } = createTestContext();
-        const { result } = renderHook(() => useCreateModificationMutation(), { wrapper });
+        const { result } = renderHook(() => useCreateWorkspaceModificationMutation(), { wrapper });
 
         await act(async () => {
             await expect(
                 result.current[0]({
+                    workspaceId: WORKSPACE_ID,
                     targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
                     body: { type: 'SUBSTATION_CREATION' },
                 }).unwrap()

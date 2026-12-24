@@ -8,5 +8,5 @@
 import ModificationsConfiguration from '../../features/modificationsConfiguration/ModificationsConfiguration';
 
 export default function ModificationsConfigurationPage() {
-    return <ModificationsConfiguration />;
+    return <ModificationsConfiguration source={{ type: 'nominal' }} />;
 }

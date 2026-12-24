@@ -5,10 +5,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { useSnackMessage } from '@gridsuite/commons-ui';
 import { Grid } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
-import { ModificationTargetStep, useLazyGetConfigurationModificationsQuery } from 'shared/api/snapshot-refiner-api';
+import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
+import { type ModificationsSource, useConfigurationModifications } from './hooks/use-configuration-modifications';
 import ModificationsConfigurationContent from './ModificationsConfigurationContent';
 import type { ModificationConfigurationItem } from './ModificationsConfigurationSidebar';
 import ModificationsConfigurationSidebar from './ModificationsConfigurationSidebar';
@@ -41,29 +41,29 @@ const modificationConfigurations = [
     },
 ] satisfies ModificationConfigurationItem[];
 
-export default function ModificationsConfiguration() {
-    const { snackError } = useSnackMessage();
+/**
+ * The modifications of each step of the configuration of the given source,
+ * editable only for a workspace.
+ */
+export default function ModificationsConfiguration({ source }: Readonly<{ source: ModificationsSource }>) {
     const [selectedTargetStep, setSelectedTargetStep] = useState<ModificationTargetStep>(
         modificationConfigurations[0].id
     );
-    const [loadModifications, { currentData, isFetching, isError }] = useLazyGetConfigurationModificationsQuery();
+    const { loadModifications, modifications, isFetching } = useConfigurationModifications(source);
 
+    // the request errors are notified by the RTK Query error middleware, only an unexpected error is logged here
     useEffect(() => {
-        loadModifications({ targetStep: modificationConfigurations[0].id }).catch(() => {
-            snackError({ messageId: 'getConfigurationModifications' });
-        });
-    }, [loadModifications, snackError]);
+        loadModifications(modificationConfigurations[0].id).catch((error) => console.error(error));
+    }, [loadModifications]);
 
     const handleSelectConfiguration = async (targetStep: ModificationTargetStep) => {
         setSelectedTargetStep(targetStep);
-        await loadModifications({ targetStep });
+        await loadModifications(targetStep);
     };
 
     const reFetchModifications = useCallback(() => {
-        loadModifications({ targetStep: selectedTargetStep }, false).catch(() => {
-            snackError({ messageId: 'getConfigurationModifications' });
-        });
-    }, [loadModifications, selectedTargetStep, snackError]);
+        loadModifications(selectedTargetStep).catch((error) => console.error(error));
+    }, [loadModifications, selectedTargetStep]);
 
     return (
         <Grid container spacing={2} sx={{ height: '100%' }}>
@@ -76,7 +76,8 @@ export default function ModificationsConfiguration() {
             </Grid>
             <Grid size="grow" sx={{ height: '100%' }}>
                 <ModificationsConfigurationContent
-                    modifications={isError ? [] : (currentData ?? [])}
+                    workspaceId={source.type === 'workspace' ? source.workspaceId : undefined}
+                    modifications={modifications}
                     isFetching={isFetching}
                     currentTargetStep={selectedTargetStep}
                     reFetchModifications={reFetchModifications}

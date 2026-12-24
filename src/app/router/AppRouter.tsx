@@ -17,6 +17,7 @@ const AutoProcessHistoryPage = lazy(() => import('../pages/./AutoProcessHistoryP
 const ManualProcessHistoryPage = lazy(() => import('../pages/./ManualProcessHistoryPage'));
 const ProcessHistorySummaryPage = lazy(() => import('../pages/ProcessHistorySummaryPage'));
 const ModificationsConfigurationPage = lazy(() => import('../pages/ModificationsConfigurationPage'));
+const WorkspaceModificationsConfigurationPage = lazy(() => import('../pages/WorkspaceModificationsConfigurationPage'));
 
 export function AppRouter() {
     return (
@@ -46,6 +47,10 @@ export function AppRouter() {
                         }
                     />
                     <Route path={APP_PATHS.modificationsConfiguration} element={<ModificationsConfigurationPage />} />
+                    <Route
+                        path={APP_PATHS.sandboxModificationsConfiguration}
+                        element={<WorkspaceModificationsConfigurationPage />}
+                    />
                 </Route>
                 <Route path={APP_PATHS.signInCallback} element={<Navigate replace to={getPreLoginPath() || '/'} />} />
                 <Route
