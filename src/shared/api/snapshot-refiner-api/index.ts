@@ -43,6 +43,8 @@ export {
     Limitation,
     Type as CriterionType,
     DataAvailability,
+    useMoveModificationMutation,
+    useDeleteModificationsMutation,
 } from './snapshot-refiner.generated';
 export * from './snapshot-refiner.enhanced';
 export * from './snapshot-refiner.notification.type';

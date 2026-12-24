@@ -1,6 +1,31 @@
 import { snapshotRefinerBaseApi as api } from "shared/api/snapshot-refiner-api/snapshot-refiner-base-api";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
+    moveModification: build.mutation<
+      MoveModificationApiResponse,
+      MoveModificationApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/configuration/modifications/move`,
+        method: "PUT",
+        body: queryArg.modificationMoveInfos,
+        params: {
+          targetStep: queryArg.targetStep,
+        },
+      }),
+    }),
+    deleteModifications: build.mutation<
+      DeleteModificationsApiResponse,
+      DeleteModificationsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/configuration/modifications`,
+        method: "DELETE",
+        params: {
+          uuids: queryArg.uuids,
+        },
+      }),
+    }),
     getProcessExecution: build.query<
       GetProcessExecutionApiResponse,
       GetProcessExecutionApiArg
@@ -47,6 +72,22 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
+export type MoveModificationApiResponse = unknown;
+export type MoveModificationApiArg = {
+  /** Step of the modification to move */
+  targetStep:
+    | "ESTIM_MODIFICATIONS"
+    | "ESTIM_FALLBACK_MODIFICATIONS"
+    | "LOADFLOW_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS";
+  modificationMoveInfos: ModificationMoveInfos;
+};
+export type DeleteModificationsApiResponse = unknown;
+export type DeleteModificationsApiArg = {
+  /** Network modification UUIDs */
+  uuids: string[];
+};
 export type GetProcessExecutionApiResponse =
   /** status 200 Process execution for given UUID */ ProcessExecution;
 export type GetProcessExecutionApiArg = {
@@ -77,6 +118,16 @@ export type GetAllProcessExecutionsApiResponse =
 export type GetAllProcessExecutionsApiArg = {
   /** processType */
   processType: "AUTO" | "MANUAL";
+};
+export type ModificationMoveInfos = {
+  /** UUID of the modification to move */
+  modificationUuid: string;
+  /** UUID of the composite modification containing the modification, null if it is directly in the group */
+  sourceCompositeUuid?: string | null;
+  /** UUID of the composite modification to move the modification into, null to move it directly in the group */
+  targetCompositeUuid?: string | null;
+  /** UUID of the modification before which the modification is inserted, null to append it at the end */
+  insertBeforeUuid?: string | null;
 };
 export type ProcessStepExecution = {
   /** Process step execution id */
@@ -309,6 +360,8 @@ export enum MeasurementType {
   Unknown = "UNKNOWN",
 }
 export const {
+  useMoveModificationMutation,
+  useDeleteModificationsMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,

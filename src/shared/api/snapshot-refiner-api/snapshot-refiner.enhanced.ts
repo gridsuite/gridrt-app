@@ -38,6 +38,9 @@ export const invalidateProcessExecutionsLists = (dispatch: AppDispatch) =>
 export const invalidateProcessExecution = (dispatch: AppDispatch, executionId: string) =>
     dispatch(snapshotRefinerApi.util.invalidateTags([{ type: SnapshotRefinerTags.ProcessExecution, id: executionId }]));
 
+export const invalidateConfigurationModifications = (dispatch: AppDispatch) =>
+    dispatch(snapshotRefinerApi.util.invalidateTags([SnapshotRefinerTags.ConfigurationModifications]));
+
 export const invalidateAllSnapshotRefinerQueries = (dispatch: AppDispatch) => {
     dispatch(snapshotRefinerApi.util.invalidateTags(Object.values(SnapshotRefinerTags)));
 };
