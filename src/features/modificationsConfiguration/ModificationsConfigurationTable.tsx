@@ -123,27 +123,26 @@ export function ModificationsConfigurationTable({
     return (
         <Stack spacing={2} sx={{ height: '100%' }}>
             {/* There is a margin inside NetworkModificationsTable so we need this little margin to align with the button */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', mr: 1 }}>
-                <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 1, mr: 1 }}>
+                <Divider orientation="vertical" flexItem />
                 <Tooltip title={<FormattedMessage id="ModificationConfigDeleteSelected" />}>
                     <Box component="span" sx={{ display: 'inline-flex' }}>
                         <IconButton
-                            sx={{ padding: '8px', justifyContent: 'center', alignItems: 'center' }}
                             aria-label={intl.formatMessage({ id: 'ModificationConfigDeleteSelected' })}
                             disabled={!hasSelection || isActionDisabled}
                             onClick={() => openDeleteDialog(selectedRows)}
                         >
-                            <DeleteIcon sx={{ fontSize: 20 }} />
+                            <DeleteIcon fontSize="small" />
                         </IconButton>
                     </Box>
                 </Tooltip>
-                <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
+                <Divider orientation="vertical" flexItem />
                 <Button
                     variant="contained"
                     ref={buttonAddRef}
                     onClick={handleNewModification}
                     endIcon={<KeyboardArrowDown />}
-                    sx={{ ...buttonStyles.defaultButton, ml: '8px' }}
+                    sx={{ ...buttonStyles.defaultButton, ml: 1 }}
                 >
                     <FormattedMessage id="ModificationConfigAddModification" />
                 </Button>

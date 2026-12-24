@@ -32,7 +32,7 @@ export function DeleteModificationCell({ row }: Readonly<{ row: { original: Netw
                         actions?.onDelete([row.original]);
                     }}
                 >
-                    <DeleteIcon />
+                    <DeleteIcon fontSize="small" />
                 </IconButton>
             </span>
         </Tooltip>
