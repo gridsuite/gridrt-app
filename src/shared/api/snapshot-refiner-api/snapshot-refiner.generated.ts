@@ -92,11 +92,11 @@ export type ProcessStepExecution = {
   /** Process step completed at */
   completedAt?: string;
   /** Process step result uuid */
-  resultUuid?: string;
+  resultUuid?: string | null;
   /** Result deletion status */
   resultDeletionStatus?: ResultDeletionStatus;
   /** Process step report uuid */
-  reportUuid?: string;
+  reportUuid?: string | null;
 };
 export type ProcessExecution = {
   /** Process id */
