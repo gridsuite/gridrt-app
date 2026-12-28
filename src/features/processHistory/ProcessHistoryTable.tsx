@@ -16,7 +16,7 @@ import {
     useCustomAggridFilterContext,
     useCustomAggridSortContext,
 } from '@gridsuite/commons-ui';
-import { ColDef, GridApi, RowSelectionOptions, RowStyle } from 'ag-grid-community';
+import { ColDef, GridApi, RowClassParams, RowSelectionOptions, RowStyle } from 'ag-grid-community';
 import { Status } from '../../shared/api/snapshot-refiner-api';
 import { ProcessExecutionInfo } from './model/process-execution-info';
 import {
@@ -93,7 +93,14 @@ export default function ProcessHistoryTable({
         updateAgGridFilters(gridRef.current?.api, filters);
     }, [filters, gridRef]);
 
-    const getCustomRowStyle = useCallback((): RowStyle => ({ background: theme.palette.background.default }), [theme]);
+    const getCustomRowStyle = useCallback(
+        ({ data }: RowClassParams<ProcessExecutionInfo>): RowStyle => ({
+            background: theme.palette.background.default,
+            // a scheduled process has no summary yet
+            ...(data?.status === Status.Scheduled && { cursor: 'default' }),
+        }),
+        [theme]
+    );
 
     const getEnumLabel = useCallback(
         (value: string) => intl.formatMessage({ id: value, defaultMessage: value }),
@@ -182,7 +189,7 @@ export default function ProcessHistoryTable({
                     if ((event?.target as Element | null)?.closest(ROW_CLICK_IGNORED_SELECTOR)) {
                         return;
                     }
-                    if (data?.processUuid) {
+                    if (data?.processUuid && data.status !== Status.Scheduled) {
                         onProcessSummaryClick(data.processUuid);
                     }
                 }}
