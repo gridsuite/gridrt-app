@@ -11,6 +11,7 @@ export enum NotificationType {
     EXECUTION_UPDATED = 'EXECUTION_UPDATED',
     EXECUTION_DELETED = 'EXECUTION_DELETED',
     EXECUTION_FAILED = 'EXECUTION_FAILED',
+    CONFIGURATION_MODIFICATIONS_CHANGED = 'CONFIGURATION_MODIFICATIONS_CHANGED',
 }
 
 // EventData
@@ -27,6 +28,17 @@ export type SnapshotRefinerExecutionEventData = {
 
 // Predicates
 
+const PROCESS_EXECUTION_UPDATE_TYPES = [
+    NotificationType.EXECUTION_CREATED,
+    NotificationType.EXECUTION_UPDATED,
+    NotificationType.EXECUTION_DELETED,
+    NotificationType.EXECUTION_FAILED,
+] as const satisfies readonly NotificationType[];
+
 export function isProcessExecutionUpdateNotification(notif: any): notif is SnapshotRefinerExecutionEventData {
-    return Object.values(NotificationType).includes(notif?.headers?.updateType);
+    return PROCESS_EXECUTION_UPDATE_TYPES.includes(notif?.headers?.updateType);
+}
+
+export function isConfigurationModificationsChangedNotification(notif: any): boolean {
+    return notif?.headers?.updateType === NotificationType.CONFIGURATION_MODIFICATIONS_CHANGED;
 }
