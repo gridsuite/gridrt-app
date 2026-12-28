@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { Done, Autorenew, ErrorOutlineOutlined } from '@mui/icons-material';
+import { Done, Autorenew, ErrorOutlineOutlined, Schedule } from '@mui/icons-material';
 import { Box, Chip, Icon, Stack, useTheme } from '@mui/material';
 import { purple } from '@mui/material/colors';
 import { useIntl } from 'react-intl';
@@ -25,6 +25,10 @@ export function ProcessStatusCellRenderer({ value }: Readonly<ProcessStatusCellR
         case Status.Failed:
             colorVal = theme.palette.mode === 'light' ? theme.palette.error.main : theme.palette.error.light;
             iconVal = <ErrorOutlineOutlined />;
+            break;
+        case Status.Scheduled:
+            colorVal = theme.palette.text.secondary;
+            iconVal = <Schedule />;
             break;
         case Status.Running:
             colorVal = theme.palette.mode === 'light' ? purple.A700 : purple.A100;

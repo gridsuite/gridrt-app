@@ -70,6 +70,7 @@
     "RawSnapshots": "Raw snapshots",
     "FAILED": "Failed",
     "COMPLETED": "Success",
+    "SCHEDULED": "Scheduled",
     "RUNNING": "Running",
     "Status": "Status",
     "Actions": "Actions",
