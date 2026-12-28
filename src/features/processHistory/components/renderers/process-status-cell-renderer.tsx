@@ -10,13 +10,15 @@ import { Box, Chip, Icon, Stack, useTheme } from '@mui/material';
 import { purple } from '@mui/material/colors';
 import { useIntl } from 'react-intl';
 import { ReactNode } from 'react';
-import { Status } from '../../../../shared/api/snapshot-refiner-api';
+import { ProcessType, Status } from '../../../../shared/api/snapshot-refiner-api';
+import type { ProcessExecutionInfo } from '../../model/process-execution-info';
 
-export type ProcessStatusCellRendererProps = { value: Status };
+export type ProcessStatusCellRendererProps = { value: Status; data?: ProcessExecutionInfo };
 
-export function ProcessStatusCellRenderer({ value }: Readonly<ProcessStatusCellRendererProps>) {
+export function ProcessStatusCellRenderer({ value, data }: Readonly<ProcessStatusCellRendererProps>) {
     const intl = useIntl();
     const theme = useTheme();
+    const isAutoProcess = data?.processType === ProcessType.Auto;
 
     let colorVal: string = '';
     let iconVal: ReactNode = <Icon />;
@@ -31,7 +33,11 @@ export function ProcessStatusCellRenderer({ value }: Readonly<ProcessStatusCellR
             iconVal = <Schedule />;
             break;
         case Status.Running:
-            colorVal = theme.palette.mode === 'light' ? purple.A700 : purple.A100;
+            if (isAutoProcess) {
+                colorVal = theme.palette.primary.main;
+            } else {
+                colorVal = theme.palette.mode === 'light' ? purple.A700 : purple.A100;
+            }
             iconVal = <Autorenew />;
             break;
         default:

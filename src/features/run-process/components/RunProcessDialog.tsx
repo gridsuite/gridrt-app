@@ -51,6 +51,7 @@ function DialogCloseIconButton({ onClick }: Readonly<{ onClick: () => void }>) {
 export function RunProcessDialog({ open, onClose, processType }: Readonly<RunProcessDialogProps>) {
     const intl = useIntl();
     const { selectedCase, canRun, run, reset, result, selectCase } = useRunProcess(processType);
+    const color = processType === ProcessType.Auto ? 'primary' : 'secondary';
 
     return (
         <Dialog
@@ -70,14 +71,14 @@ export function RunProcessDialog({ open, onClose, processType }: Readonly<RunPro
                     </DialogTitle>
                     <DialogContent sx={{ pt: 0 }}>
                         <Stack spacing={2} sx={{ alignItems: 'center', pb: 3 }}>
-                            <CheckCircleIcon color="secondary" sx={{ fontSize: 48 }} />
+                            <CheckCircleIcon color={color} sx={{ fontSize: 48 }} />
                             <Typography variant="h6" sx={{ color: 'text.primary' }}>
                                 {intl.formatMessage({ id: 'runProcess.successTitle' })}
                             </Typography>
                         </Stack>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={onClose} color="secondary" sx={ACTION_BUTTON_SX}>
+                        <Button onClick={onClose} color={color} sx={ACTION_BUTTON_SX}>
                             {intl.formatMessage({ id: 'close' })}
                         </Button>
                     </DialogActions>
@@ -101,13 +102,13 @@ export function RunProcessDialog({ open, onClose, processType }: Readonly<RunPro
                         />
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={onClose} disabled={result.isLoading} color="secondary" sx={ACTION_BUTTON_SX}>
+                        <Button onClick={onClose} disabled={result.isLoading} color={color} sx={ACTION_BUTTON_SX}>
                             {intl.formatMessage({ id: 'runProcess.cancel' })}
                         </Button>
                         <Button
                             onClick={run}
                             variant="contained"
-                            color="secondary"
+                            color={color}
                             disabled={!canRun || result.isLoading}
                             sx={ACTION_BUTTON_SX}
                         >
