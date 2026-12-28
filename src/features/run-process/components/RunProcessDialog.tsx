@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import { CheckCircle as CheckCircleIcon, Close as CloseIcon } from '@mui/icons-material';
 import { useIntl } from 'react-intl';
-import { CaseFileField } from './CaseFileField';
+import { CaseSelectorField } from './CaseSelectorField';
 import { useRunProcess } from '../hooks/use-run-process';
 import { ProcessType } from '../../../shared/api/snapshot-refiner-api';
 
@@ -50,7 +50,7 @@ function DialogCloseIconButton({ onClick }: Readonly<{ onClick: () => void }>) {
 
 export function RunProcessDialog({ open, onClose, processType }: Readonly<RunProcessDialogProps>) {
     const intl = useIntl();
-    const { caseFile, canRun, run, reset, result, selectFile } = useRunProcess(processType);
+    const { selectedCase, canRun, run, reset, result, selectCase } = useRunProcess(processType);
 
     return (
         <Dialog
@@ -94,7 +94,11 @@ export function RunProcessDialog({ open, onClose, processType }: Readonly<RunPro
                     {/* overflow: visible avoids clipping the field's floating label; the doubled selector
                         overrides MUI's own `.MuiDialogTitle-root + &` padding-top: 0 rule. */}
                     <DialogContent sx={{ overflow: 'visible', '&.MuiDialogContent-root': { pt: '20px' } }}>
-                        <CaseFileField file={caseFile} disabled={result.isLoading} onChange={selectFile} />
+                        <CaseSelectorField
+                            selectedCase={selectedCase}
+                            disabled={result.isLoading}
+                            onChange={selectCase}
+                        />
                     </DialogContent>
                     <DialogActions>
                         <Button onClick={onClose} disabled={result.isLoading} color="secondary" sx={ACTION_BUTTON_SX}>

@@ -17,6 +17,7 @@ const config: ConfigFile = {
     hooks: true,
     useEnumType: true,
     filterEndpoints: [
+        'runFromCase',
         'getAllProcessExecutions',
         'getProcessExecution',
         'getProcessSummary',
