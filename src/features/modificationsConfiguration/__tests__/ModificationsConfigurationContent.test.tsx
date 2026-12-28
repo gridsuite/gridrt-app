@@ -5,7 +5,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import type { NetworkModificationMetadata } from '@gridsuite/commons-ui';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { IntlProvider } from 'react-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateWorkspaceModificationApiArg } from 'shared/api/snapshot-refiner-api';
@@ -13,11 +15,13 @@ import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
 import messagesEn from 'shared/translations/en/common.json';
 import messagesFr from 'shared/translations/fr/common.json';
 import ModificationsConfigurationContent from '../ModificationsConfigurationContent';
+import type { ModificationsConfigurationTable } from '../ModificationsConfigurationTable';
 
 const WORKSPACE_ID = 'workspace-1';
 
 const mocks = vi.hoisted(() => ({
     createModification: vi.fn(),
+    modificationUuid: '00000000-0000-0000-0000-000000000001' as const,
     dialogProps: null as null | { onCreate?: unknown; modificationUuid?: string; isReadOnly?: boolean },
     snackSuccess: vi.fn(),
 }));
@@ -56,9 +60,32 @@ vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
     useCreateWorkspaceModificationMutation: () => [mocks.createModification],
 }));
 
-vi.mock('../ModificationsConfigurationTable', () => ({
-    ModificationsConfigurationTable: () => null,
-}));
+vi.mock('../ModificationsConfigurationTable', async () => {
+    const { ModificationType } = await import('@gridsuite/commons-ui');
+    const modification: NetworkModificationMetadata = {
+        uuid: mocks.modificationUuid,
+        type: ModificationType.SUBSTATION_CREATION,
+        date: new Date('2026-01-01'),
+        stashed: false,
+        activated: true,
+        description: '',
+        messageType: '',
+        messageValues: '{}',
+    };
+    return {
+        ModificationsConfigurationTable: ({
+            workspaceId,
+            onEdit,
+        }: ComponentProps<typeof ModificationsConfigurationTable>) => (
+            <>
+                <span>{`table of workspace: ${workspaceId ?? 'none'}`}</span>
+                <button type="button" onClick={() => onEdit(modification)}>
+                    Existing modification
+                </button>
+            </>
+        ),
+    };
+});
 
 const renderContent = (
     locale: 'en' | 'fr',
@@ -151,20 +178,20 @@ describe('ModificationsConfigurationContent edition', () => {
     it('allows to add and edit the modifications of a workspace', () => {
         renderContent('en');
 
-        expect(screen.getByRole('button', { name: 'Add modification' })).toBeInTheDocument();
+        expect(screen.getByText(`table of workspace: ${WORKSPACE_ID}`)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Select modification' })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Existing modification' }));
 
         expect(screen.getByTestId('modification-dialog')).toBeInTheDocument();
-        expect(mocks.dialogProps?.modificationUuid).toBe('modification-1');
+        expect(mocks.dialogProps?.modificationUuid).toBe(mocks.modificationUuid);
         expect(mocks.dialogProps?.isReadOnly).toBe(false);
     });
 
     it('shows the modifications of the nominal configuration read-only', () => {
         renderContent('en', {});
 
-        expect(screen.queryByRole('button', { name: 'Add modification' })).not.toBeInTheDocument();
+        expect(screen.getByText('table of workspace: none')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Select modification' })).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Existing modification' }));
@@ -172,7 +199,7 @@ describe('ModificationsConfigurationContent edition', () => {
         expect(screen.getByTestId('modification-dialog')).toBeInTheDocument();
         expect(mocks.dialogProps).toEqual({
             onCreate: undefined,
-            modificationUuid: 'modification-1',
+            modificationUuid: mocks.modificationUuid,
             isReadOnly: true,
         });
         expect(mocks.createModification).not.toHaveBeenCalled();

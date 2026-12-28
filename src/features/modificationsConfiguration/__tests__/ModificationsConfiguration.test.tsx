@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ComponentProps, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
@@ -31,9 +31,11 @@ vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
 }));
 
 vi.mock('../ModificationsConfigurationContent', () => ({
-    default: function Content({ reFetchModifications,
-                                  workspaceId,
-                                  modifications, }: ComponentProps<typeof ModificationsConfigurationContent>) {
+    default: function Content({
+        reFetchModifications,
+        workspaceId,
+        modifications,
+    }: ComponentProps<typeof ModificationsConfigurationContent>) {
         const [hasSelection, setHasSelection] = useState(false);
         return (
             <>
@@ -70,7 +72,7 @@ describe('ModificationsConfiguration refresh callback', () => {
     });
 
     it('preserves local state on refresh but resets it when the step changes', () => {
-        render(<ModificationsConfiguration />);
+        render(<ModificationsConfiguration source={{ type: 'nominal' }} />);
         fireEvent.click(screen.getByRole('button', { name: 'Select modification' }));
         fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
         expect(screen.getByText('Modification selected')).toBeInTheDocument();

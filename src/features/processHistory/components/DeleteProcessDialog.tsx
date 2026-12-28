@@ -6,7 +6,7 @@
  */
 
 import { FormattedMessage } from 'react-intl';
-import { ConfirmationDialog } from 'shared/ui/ConfirmationDialog';
+import { DeleteDialog } from 'shared/ui/DeleteDialog';
 
 type DeleteProcessDialogProps = {
     open: boolean;
@@ -24,17 +24,14 @@ export function DeleteProcessDialog({
     isDeleting,
 }: Readonly<DeleteProcessDialogProps>) {
     return (
-        <ConfirmationDialog
-            id="delete-process"
+        <DeleteDialog
             open={open}
             title={<FormattedMessage id="processHistory.deleteDialogTitle" values={{ count }} />}
-            content={<FormattedMessage id="processHistory.deleteDialogContent" values={{ count }} />}
-            cancelLabel={<FormattedMessage id="processHistory.cancelSelection" />}
-            confirmLabel={<FormattedMessage id="processHistory.deleteSelected" />}
-            confirmColor="error"
-            isPending={isDeleting}
             onClose={onClose}
             onConfirm={onConfirm}
-        />
+            isDeleting={isDeleting}
+        >
+            <FormattedMessage id="processHistory.deleteDialogContent" values={{ count }} />
+        </DeleteDialog>
     );
 }

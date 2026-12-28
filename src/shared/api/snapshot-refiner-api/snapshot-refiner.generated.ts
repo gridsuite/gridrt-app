@@ -6,7 +6,7 @@ const injectedRtkApi = api.injectEndpoints({
       MoveModificationApiArg
     >({
       query: (queryArg) => ({
-        url: `/v1/configuration/modifications/move`,
+        url: `/v1/workspaces/${queryArg.workspaceId}/configuration/modifications/move`,
         method: "PUT",
         body: queryArg.modificationMoveInfos,
         params: {
@@ -14,16 +14,50 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    getUserWorkspace: build.query<
+      GetUserWorkspaceApiResponse,
+      GetUserWorkspaceApiArg
+    >({
+      query: () => ({ url: `/v1/workspaces` }),
+    }),
+    createWorkspace: build.mutation<
+      CreateWorkspaceApiResponse,
+      CreateWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces`,
+        method: "POST",
+        body: queryArg.workspaceCreation,
+      }),
+    }),
+    promoteWorkspace: build.mutation<
+      PromoteWorkspaceApiResponse,
+      PromoteWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces/${queryArg.workspaceId}/promotion`,
+        method: "POST",
+      }),
+    }),
     deleteModifications: build.mutation<
       DeleteModificationsApiResponse,
       DeleteModificationsApiArg
     >({
       query: (queryArg) => ({
-        url: `/v1/configuration/modifications`,
+        url: `/v1/workspaces/${queryArg.workspaceId}/configuration/modifications`,
         method: "DELETE",
         params: {
           uuids: queryArg.uuids,
         },
+      }),
+    }),
+    deleteWorkspace: build.mutation<
+      DeleteWorkspaceApiResponse,
+      DeleteWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces/${queryArg.workspaceId}`,
+        method: "DELETE",
       }),
     }),
     getProcessExecution: build.query<
@@ -80,6 +114,8 @@ const injectedRtkApi = api.injectEndpoints({
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
 export type MoveModificationApiResponse = unknown;
 export type MoveModificationApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
   /** Step of the modification to move */
   targetStep:
     | "ESTIM_MODIFICATIONS"
@@ -89,10 +125,31 @@ export type MoveModificationApiArg = {
     | "LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS";
   modificationMoveInfos: ModificationMoveInfos;
 };
+export type GetUserWorkspaceApiResponse =
+  /** status 200 The workspace of the user */ Workspace;
+export type GetUserWorkspaceApiArg = void;
+export type CreateWorkspaceApiResponse =
+  /** status 200 The created workspace */ Workspace;
+export type CreateWorkspaceApiArg = {
+  workspaceCreation: WorkspaceCreation;
+};
+export type PromoteWorkspaceApiResponse =
+  /** status 200 The new active NOMINAL configuration */ Configuration;
+export type PromoteWorkspaceApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
+};
 export type DeleteModificationsApiResponse = unknown;
 export type DeleteModificationsApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
   /** Network modification UUIDs */
   uuids: string[];
+};
+export type DeleteWorkspaceApiResponse = unknown;
+export type DeleteWorkspaceApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
 };
 export type GetProcessExecutionApiResponse =
   /** status 200 Process execution for given UUID */ ProcessExecution;
@@ -128,6 +185,16 @@ export type GetAllProcessExecutionsApiArg = {
 export type GetActiveConfigurationApiResponse =
   /** status 200 Active configuration */ Configuration;
 export type GetActiveConfigurationApiArg = void;
+export type ModificationMoveInfos = {
+  /** UUID of the modification to move */
+  modificationUuid: string;
+  /** UUID of the composite modification containing the modification, null if it is directly in the group */
+  sourceCompositeUuid?: string | null;
+  /** UUID of the composite modification to move the modification into, null to move it directly in the group */
+  targetCompositeUuid?: string | null;
+  /** UUID of the modification before which the modification is inserted, null to append it at the end */
+  insertBeforeUuid?: string | null;
+};
 export type Configuration = {
   id?: string;
   status?: ConfigurationStatus;
@@ -150,16 +217,6 @@ export type Workspace = {
 };
 export type WorkspaceCreation = {
   name?: string;
-};
-export type ModificationMoveInfos = {
-  /** UUID of the modification to move */
-  modificationUuid: string;
-  /** UUID of the composite modification containing the modification, null if it is directly in the group */
-  sourceCompositeUuid?: string | null;
-  /** UUID of the composite modification to move the modification into, null to move it directly in the group */
-  targetCompositeUuid?: string | null;
-  /** UUID of the modification before which the modification is inserted, null to append it at the end */
-  insertBeforeUuid?: string | null;
 };
 export type ProcessStepExecution = {
   /** Process step execution id */
@@ -400,12 +457,12 @@ export enum MeasurementType {
   Unknown = "UNKNOWN",
 }
 export const {
+  useMoveModificationMutation,
   useGetUserWorkspaceQuery,
   useCreateWorkspaceMutation,
   usePromoteWorkspaceMutation,
-  useDeleteWorkspaceMutation,
-  useMoveModificationMutation,
   useDeleteModificationsMutation,
+  useDeleteWorkspaceMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,

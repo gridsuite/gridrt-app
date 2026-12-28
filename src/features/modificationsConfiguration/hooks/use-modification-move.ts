@@ -11,12 +11,19 @@ import { ModificationTargetStep, useMoveModificationMutation } from 'shared/api/
 import { toRtkQueryError } from 'shared/lib/error';
 
 type UseModificationMoveParams = {
+    /** the workspace whose modifications are moved, nothing being moved without workspace */
+    workspaceId?: string;
     modifications: NetworkModificationMetadata[];
     isFetching: boolean;
     currentTargetStep: ModificationTargetStep;
 };
 
-export function useModificationMove({ modifications, isFetching, currentTargetStep }: UseModificationMoveParams) {
+export function useModificationMove({
+    workspaceId,
+    modifications,
+    isFetching,
+    currentTargetStep,
+}: UseModificationMoveParams) {
     const { snackWarning } = useSnackMessage();
     const [moveModification, { isLoading: isMoving }] = useMoveModificationMutation();
     const [dragRows, setDragRows] = useState<NetworkModificationMetadata[] | null>(null);
@@ -32,17 +39,24 @@ export function useModificationMove({ modifications, isFetching, currentTargetSt
 
     const onMoveModifications = useCallback<MoveModificationsFn>(
         async (moves) => {
+            if (workspaceId === undefined) {
+                return undefined;
+            }
             try {
                 return await moves.reduce<Promise<unknown>>(async (previous, modificationMoveInfos) => {
                     await previous;
-                    return moveModification({ targetStep: currentTargetStep, modificationMoveInfos }).unwrap();
+                    return moveModification({
+                        workspaceId,
+                        targetStep: currentTargetStep,
+                        modificationMoveInfos,
+                    }).unwrap();
                 }, Promise.resolve());
             } catch (error) {
                 // The shared table rolls back the move and displays the error
                 throw toRtkQueryError(error);
             }
         },
-        [currentTargetStep, moveModification]
+        [currentTargetStep, moveModification, workspaceId]
     );
 
     return {
@@ -51,6 +65,6 @@ export function useModificationMove({ modifications, isFetching, currentTargetSt
         modifications: dragRows ?? modifications,
         onRowDragStart: () => setDragRows(modifications),
         onRowDragEnd,
-        onMoveModifications: isDragStale ? undefined : onMoveModifications,
+        onMoveModifications: isDragStale || workspaceId === undefined ? undefined : onMoveModifications,
     };
 }

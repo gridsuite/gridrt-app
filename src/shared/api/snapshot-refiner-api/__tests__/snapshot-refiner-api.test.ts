@@ -11,23 +11,19 @@ import { describe, expect, it } from 'vitest';
 import { createTestContext } from 'test-utils/create-test-context';
 import { server } from 'test-utils/msw/server';
 import {
-    ModificationTargetStep,
-    invalidateConfigurationModifications,
-    useCreateModificationMutation,
-    useDeleteModificationsMutation,
-    useLazyGetConfigurationModificationsQuery,
-    useMoveModificationMutation,
-} from 'shared/api/snapshot-refiner-api';
-import {
     ConfigurationStatus,
     ConfigurationType,
     ModificationTargetStep,
-    useGetActiveConfigurationQuery,
+    invalidateConfigurationModifications,
     useCreateWorkspaceModificationMutation,
     useCreateWorkspaceMutation,
+    useDeleteModificationsMutation,
     useDeleteWorkspaceMutation,
+    useGetActiveConfigurationQuery,
     useGetUserWorkspaceQuery,
+    useLazyGetConfigurationModificationsQuery,
     useLazyGetWorkspaceModificationsQuery,
+    useMoveModificationMutation,
     usePromoteWorkspaceMutation,
     type Workspace,
 } from 'shared/api/snapshot-refiner-api';
@@ -387,6 +383,30 @@ describe('configuration modification mutations', () => {
         expect(requests).toEqual([first, second, second, first]);
     });
 
+    it('refetches the modifications of the workspace on invalidation', async () => {
+        let requests = 0;
+        server.use(
+            http.get(WORKSPACE_MODIFICATIONS_URL, () => {
+                requests += 1;
+                return HttpResponse.json([]);
+            })
+        );
+        const { wrapper, store } = createTestContext();
+        const { result } = renderHook(() => useLazyGetWorkspaceModificationsQuery(), { wrapper });
+
+        await act(async () => {
+            await result.current[0]({
+                workspaceId: WORKSPACE_ID,
+                targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
+            }).unwrap();
+        });
+        act(() => {
+            invalidateConfigurationModifications(store.dispatch);
+        });
+
+        await waitFor(() => expect(requests).toBe(2));
+    });
+
     it('refetches after a deletion when the notification arrives before its response', async () => {
         let requests = 0;
         let finishDeletion: (() => void) | undefined;
@@ -394,11 +414,11 @@ describe('configuration modification mutations', () => {
             finishDeletion = resolve;
         });
         server.use(
-            http.get('*/snapshot-refiner/v1/configuration/modifications', () => {
+            http.get(WORKSPACE_MODIFICATIONS_URL, () => {
                 requests += 1;
                 return HttpResponse.json([]);
             }),
-            http.delete('*/snapshot-refiner/v1/configuration/modifications', async () => {
+            http.delete(WORKSPACE_MODIFICATIONS_URL, async () => {
                 await deletionPending;
                 return new HttpResponse(null, { status: 200 });
             })
@@ -406,17 +426,20 @@ describe('configuration modification mutations', () => {
         const { wrapper, store } = createTestContext();
         const { result } = renderHook(
             () => ({
-                list: useLazyGetConfigurationModificationsQuery(),
+                list: useLazyGetWorkspaceModificationsQuery(),
                 delete: useDeleteModificationsMutation()[0],
             }),
             { wrapper }
         );
         await act(async () => {
-            await result.current.list[0]({ targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS }).unwrap();
+            await result.current.list[0]({
+                workspaceId: WORKSPACE_ID,
+                targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
+            }).unwrap();
         });
         let deletion: ReturnType<typeof result.current.delete>;
         act(() => {
-            deletion = result.current.delete({ uuids: ['first'] });
+            deletion = result.current.delete({ workspaceId: WORKSPACE_ID, uuids: ['first'] });
             invalidateConfigurationModifications(store.dispatch);
         });
         expect(requests).toBe(1);
@@ -430,7 +453,7 @@ describe('configuration modification mutations', () => {
     it('deletes only the selected UUIDs without a target step', async () => {
         let receivedUrl: URL | undefined;
         server.use(
-            http.delete('*/snapshot-refiner/v1/configuration/modifications', ({ request }) => {
+            http.delete(WORKSPACE_MODIFICATIONS_URL, ({ request }) => {
                 receivedUrl = new URL(request.url);
                 return new HttpResponse(null, { status: 200 });
             })
@@ -438,7 +461,7 @@ describe('configuration modification mutations', () => {
         const { wrapper } = createTestContext();
         const { result } = renderHook(() => useDeleteModificationsMutation(), { wrapper });
         await act(async () => {
-            await result.current[0]({ uuids: ['first', 'second'] }).unwrap();
+            await result.current[0]({ workspaceId: WORKSPACE_ID, uuids: ['first', 'second'] }).unwrap();
         });
         expect(receivedUrl?.searchParams.has('targetStep')).toBe(false);
         expect(receivedUrl?.searchParams.getAll('uuids')).toEqual(['first,second']);
@@ -454,7 +477,7 @@ describe('configuration modification mutations', () => {
         let receivedUrl: URL | undefined;
         let receivedBody: unknown;
         server.use(
-            http.put('*/snapshot-refiner/v1/configuration/modifications/move', async ({ request }) => {
+            http.put(`${WORKSPACE_MODIFICATIONS_URL}/move`, async ({ request }) => {
                 receivedUrl = new URL(request.url);
                 receivedBody = await request.json();
                 return new HttpResponse(null, { status: 200 });
@@ -463,7 +486,7 @@ describe('configuration modification mutations', () => {
         const { wrapper } = createTestContext();
         const { result } = renderHook(() => useMoveModificationMutation(), { wrapper });
         await act(async () => {
-            await result.current[0]({ targetStep, modificationMoveInfos }).unwrap();
+            await result.current[0]({ workspaceId: WORKSPACE_ID, targetStep, modificationMoveInfos }).unwrap();
         });
         expect(receivedUrl?.searchParams.get('targetStep')).toBe(targetStep);
         expect(receivedBody).toEqual(modificationMoveInfos);
@@ -471,23 +494,21 @@ describe('configuration modification mutations', () => {
 
     it('rejects a failed delete mutation', async () => {
         server.use(
-            http.delete('*/snapshot-refiner/v1/configuration/modifications', () =>
-                HttpResponse.json('Deletion failed', { status: 500 })
-            )
+            http.delete(WORKSPACE_MODIFICATIONS_URL, () => HttpResponse.json('Deletion failed', { status: 500 }))
         );
         const { wrapper } = createTestContext();
         const { result } = renderHook(() => useDeleteModificationsMutation(), { wrapper });
 
         await act(async () => {
-            await expect(result.current[0]({ uuids: ['first'] }).unwrap()).rejects.toMatchObject({ status: 500 });
+            await expect(
+                result.current[0]({ workspaceId: WORKSPACE_ID, uuids: ['first'] }).unwrap()
+            ).rejects.toMatchObject({ status: 500 });
         });
     });
 
     it('rejects a failed move mutation', async () => {
         server.use(
-            http.put('*/snapshot-refiner/v1/configuration/modifications/move', () =>
-                HttpResponse.json('Move failed', { status: 500 })
-            )
+            http.put(`${WORKSPACE_MODIFICATIONS_URL}/move`, () => HttpResponse.json('Move failed', { status: 500 }))
         );
         const { wrapper } = createTestContext();
         const { result } = renderHook(() => useMoveModificationMutation(), { wrapper });
@@ -495,6 +516,7 @@ describe('configuration modification mutations', () => {
         await act(async () => {
             await expect(
                 result.current[0]({
+                    workspaceId: WORKSPACE_ID,
                     targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
                     modificationMoveInfos: { modificationUuid: '00000000-0000-0000-0000-000000000001' },
                 }).unwrap()

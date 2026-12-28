@@ -54,6 +54,8 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
             }),
         }),
         getWorkspaceModifications: build.query<NetworkModificationMetadata[], GetWorkspaceModificationsApiArg>({
+            // refreshed by the notification of the changes of the modifications of any configuration, a workspace included
+            providesTags: [SnapshotRefinerTags.ConfigurationModifications],
             query: ({ workspaceId, targetStep }) => ({
                 url: `/v1/workspaces/${workspaceId}/configuration/modifications`,
                 params: { targetStep },

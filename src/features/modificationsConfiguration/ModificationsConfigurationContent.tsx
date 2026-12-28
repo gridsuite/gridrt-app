@@ -94,14 +94,15 @@ export default function ModificationsConfigurationContent({
     return (
         <>
             <ModificationsConfigurationTable
-                onEdit={editModification}
+                workspaceId={workspaceId}
+                onEdit={openModification}
                 handleNewModification={handleNewModification}
                 buttonAddRef={buttonAddRef}
                 modifications={modifications}
                 isFetching={isFetching}
                 currentTargetStep={currentTargetStep}
             />
-            {/* Edit existing modification */}
+            {/* Edit existing modification, or only show it when not editable */}
             {selectedModification && (
                 <ModificationDialog
                     open={!!selectedModification}
