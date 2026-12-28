@@ -59,16 +59,19 @@ export function ProcessActionsCellRenderer({
                 </span>
             </Tooltip>
             <Tooltip title={<FormattedMessage id="ProcessSummary" />}>
-                <IconButton
-                    className="process-summary-icon"
-                    size="small"
-                    aria-label={intl.formatMessage({ id: 'ProcessSummary' })}
-                    onClick={() => onProcessSummaryClick(processUuid)}
-                    // keep enough contrast on selected/hovered rows in light mode
-                    sx={(theme) => (theme.palette.mode === 'light' ? { color: theme.palette.text.secondary } : {})}
-                >
-                    <ArrowForwardIosOutlined fontSize="small" />
-                </IconButton>
+                <span>
+                    <IconButton
+                        className="process-summary-icon"
+                        size="small"
+                        disabled={status === Status.Scheduled}
+                        aria-label={intl.formatMessage({ id: 'ProcessSummary' })}
+                        onClick={() => onProcessSummaryClick(processUuid)}
+                        // keep enough contrast on selected/hovered rows in light mode
+                        sx={(theme) => (theme.palette.mode === 'light' ? { color: theme.palette.text.secondary } : {})}
+                    >
+                        <ArrowForwardIosOutlined fontSize="small" />
+                    </IconButton>
+                </span>
             </Tooltip>
         </Stack>
     );
