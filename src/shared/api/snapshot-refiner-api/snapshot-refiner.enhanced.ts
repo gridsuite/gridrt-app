@@ -15,7 +15,7 @@ const ACTIVE_CONFIGURATION_TAG = { type: SnapshotRefinerTags.Configuration, id: 
 
 type GeneratedDefinitions = DefinitionsFromApi<typeof snapshotRefinerGeneratedApi>;
 type Definitions = Omit<GeneratedDefinitions, 'getUserWorkspace'> & {
-    // null for the response without content, when the user has no workspace
+    // null when the user has no workspace: fetchBaseQuery gives null for the response without content, missing from the generated type
     getUserWorkspace: OverrideResultType<GeneratedDefinitions['getUserWorkspace'], Workspace | null>;
 };
 
@@ -44,7 +44,6 @@ export const snapshotRefinerApi = snapshotRefinerGeneratedApi.enhanceEndpoints<
         },
         // the workspace of the connected user, identified by the gateway: a user has at most one workspace
         getUserWorkspace: {
-            transformResponse: (workspace: Workspace | null | undefined) => workspace ?? null,
             providesTags: [USER_WORKSPACE_TAG],
         },
         // the workspace is stored as soon as created, so that it can not be initialized again while refetched
