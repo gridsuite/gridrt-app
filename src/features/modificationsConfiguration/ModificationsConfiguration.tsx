@@ -76,6 +76,7 @@ export default function ModificationsConfiguration({ source }: Readonly<{ source
             </Grid>
             <Grid size="grow" sx={{ height: '100%' }}>
                 <ModificationsConfigurationContent
+                    key={selectedTargetStep}
                     workspaceId={source.type === 'workspace' ? source.workspaceId : undefined}
                     modifications={modifications}
                     isFetching={isFetching}

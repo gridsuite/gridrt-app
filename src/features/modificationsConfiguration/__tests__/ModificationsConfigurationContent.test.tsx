@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@gridsuite/commons-ui', () => ({
-    BASE_MODIFICATION_TABLE_COLUMNS: { NAME: { id: 'name' } },
     EquipmentType: { SUBSTATION: 'SUBSTATION' },
     GetEditableModificationDialogs: () => new Map([['SUBSTATION_CREATION', {}]]),
     ModificationDialog: ({
@@ -44,29 +43,21 @@ vi.mock('@gridsuite/commons-ui', () => ({
         EQUIPMENT_DELETION: 'EQUIPMENT_DELETION',
         VOLTAGE_LEVEL_CREATION: 'VOLTAGE_LEVEL_CREATION',
     },
-    NameCellRenderer: () => null,
-    NameHeaderRenderer: () => null,
     NetworkModificationsMenu: ({ onItemClick }: { onItemClick: (type: string) => void }) => (
         <button type="button" onClick={() => onItemClick('SUBSTATION_CREATION')}>
             Select modification
         </button>
     ),
-    NetworkModificationsTable: ({
-        handleCellClick,
-    }: {
-        handleCellClick: (modification: { uuid: string; type: string }) => void;
-    }) => (
-        <button type="button" onClick={() => handleCellClick({ uuid: 'modification-1', type: 'SUBSTATION_CREATION' })}>
-            Existing modification
-        </button>
-    ),
-    networkModificationTableStyles: { columnCell: { modificationName: {} } },
     useSnackMessage: () => ({ snackSuccess: mocks.snackSuccess }),
 }));
 
 vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
     ...(await importOriginal<typeof import('shared/api/snapshot-refiner-api')>()),
     useCreateWorkspaceModificationMutation: () => [mocks.createModification],
+}));
+
+vi.mock('../ModificationsConfigurationTable', () => ({
+    ModificationsConfigurationTable: () => null,
 }));
 
 const renderContent = (

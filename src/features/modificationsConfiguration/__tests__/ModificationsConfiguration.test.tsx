@@ -5,8 +5,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ComponentProps, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
 import ModificationsConfiguration from '../ModificationsConfiguration';
@@ -31,19 +31,24 @@ vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
 }));
 
 vi.mock('../ModificationsConfigurationContent', () => ({
-    default: ({
-        reFetchModifications,
-        workspaceId,
-        modifications,
-    }: ComponentProps<typeof ModificationsConfigurationContent>) => (
-        <>
-            <button type="button" onClick={reFetchModifications}>
-                Refresh modifications
-            </button>
-            <span>{`workspace: ${workspaceId ?? 'none'}`}</span>
-            <span>{`modifications: ${modifications.map(({ uuid }) => uuid).join()}`}</span>
-        </>
-    ),
+    default: function Content({ reFetchModifications,
+                                  workspaceId,
+                                  modifications, }: ComponentProps<typeof ModificationsConfigurationContent>) {
+        const [hasSelection, setHasSelection] = useState(false);
+        return (
+            <>
+                <button type="button" onClick={reFetchModifications}>
+                    Refresh modifications
+                </button>
+                <button type="button" onClick={() => setHasSelection(true)}>
+                    Select modification
+                </button>
+                <span>{`workspace: ${workspaceId ?? 'none'}`}</span>
+                <span>{`modifications: ${modifications.map(({ uuid }) => uuid).join()}`}</span>
+                {hasSelection && <span>Modification selected</span>}
+            </>
+        );
+    },
 }));
 
 vi.mock('../ModificationsConfigurationSidebar', () => ({
@@ -62,6 +67,16 @@ describe('ModificationsConfiguration refresh callback', () => {
     beforeEach(() => {
         loadModifications.mockClear();
         loadWorkspaceModifications.mockClear();
+    });
+
+    it('preserves local state on refresh but resets it when the step changes', () => {
+        render(<ModificationsConfiguration />);
+        fireEvent.click(screen.getByRole('button', { name: 'Select modification' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh modifications' }));
+        expect(screen.getByText('Modification selected')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: ModificationTargetStep.LOADFLOW_MODIFICATIONS }));
+        expect(screen.queryByText('Modification selected')).not.toBeInTheDocument();
     });
 
     it.each(Object.values(ModificationTargetStep))(

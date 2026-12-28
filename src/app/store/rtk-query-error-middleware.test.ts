@@ -8,6 +8,7 @@
 import { Middleware, UnknownAction } from '@reduxjs/toolkit';
 import { parseError, snackWithFallback } from '@gridsuite/commons-ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { snapshotRefinerApi } from 'shared/api/snapshot-refiner-api';
 import { snackRef } from 'shared/lib/snack-ref';
 import { errorMiddleware } from './rtk-query-error-middleware';
 
@@ -23,7 +24,7 @@ vi.mock('shared/lib/snack-ref', () => ({
 }));
 
 const createRejectedAction = (payload: unknown, endpointName = 'runSnapshotRefiner') => ({
-    type: 'api/executeMutation/rejected',
+    type: `${snapshotRefinerApi.reducerPath}/executeMutation/rejected`,
     payload,
     error: { message: 'Rejected' },
     meta: {
@@ -95,5 +96,15 @@ describe('errorMiddleware', () => {
         });
         expect(snackWithFallback).not.toHaveBeenCalled();
         expect(next).toHaveBeenCalledWith(action);
+    });
+
+    it('leaves snapshot-refiner move errors to the shared modification table', () => {
+        const action = createRejectedAction({ status: 500, data: 'Move failed' }, 'moveModification');
+
+        dispatch(action);
+
+        expect(next).toHaveBeenCalledWith(action);
+        expect(snackRef.error).not.toHaveBeenCalled();
+        expect(snackWithFallback).not.toHaveBeenCalled();
     });
 });

@@ -51,6 +51,8 @@ export {
     DataAvailability,
     ConfigurationStatus,
     ConfigurationType,
+    useMoveModificationMutation,
+    useDeleteModificationsMutation,
 } from './snapshot-refiner.generated';
 export * from './snapshot-refiner.enhanced';
 export * from './snapshot-refiner.notification.type';

@@ -27,6 +27,8 @@ const config: ConfigFile = {
         'createWorkspace',
         'deleteWorkspace',
         'promoteWorkspace',
+        'deleteModifications',
+        'moveModification',
     ],
     endpointOverrides: gatewayManagedHeaderOverrides,
 };

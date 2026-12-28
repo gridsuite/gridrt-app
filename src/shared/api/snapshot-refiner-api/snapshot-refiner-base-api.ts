@@ -13,6 +13,7 @@ export const SnapshotRefinerTags = {
     ProcessExecution: 'ProcessExecution',
     Workspace: 'Workspace',
     Configuration: 'Configuration',
+    ConfigurationModifications: 'ConfigurationModifications',
 } as const;
 
 export const snapshotRefinerBaseApi = createApi({

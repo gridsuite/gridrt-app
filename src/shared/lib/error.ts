@@ -5,6 +5,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { parseError } from '@gridsuite/commons-ui';
+
 export function getErrorMessage(error: unknown): string | null {
     if (error instanceof Error) {
         return error.message;
@@ -23,4 +25,14 @@ export function getErrorMessage(error: unknown): string | null {
         return error;
     }
     return JSON.stringify(error ?? undefined) ?? null;
+}
+
+/**
+ * Converts an RTK Query rejection (e.g. from `.unwrap()`) into an `Error` usable by commons-ui `snackWithFallback`:
+ * RTK Query errors are plain objects without `message`, which would otherwise be shown as "unknown error".
+ */
+export function toRtkQueryError(error: unknown): Error {
+    return typeof error === 'object' && error !== null && 'data' in error
+        ? parseError(JSON.stringify(error.data))
+        : new Error(getErrorMessage(error) ?? undefined);
 }

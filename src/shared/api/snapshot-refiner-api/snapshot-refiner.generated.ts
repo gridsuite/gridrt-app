@@ -1,38 +1,29 @@
 import { snapshotRefinerBaseApi as api } from "shared/api/snapshot-refiner-api/snapshot-refiner-base-api";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getUserWorkspace: build.query<
-      GetUserWorkspaceApiResponse,
-      GetUserWorkspaceApiArg
-    >({
-      query: () => ({ url: `/v1/workspaces` }),
-    }),
-    createWorkspace: build.mutation<
-      CreateWorkspaceApiResponse,
-      CreateWorkspaceApiArg
+    moveModification: build.mutation<
+      MoveModificationApiResponse,
+      MoveModificationApiArg
     >({
       query: (queryArg) => ({
-        url: `/v1/workspaces`,
-        method: "POST",
-        body: queryArg.workspaceCreation,
+        url: `/v1/configuration/modifications/move`,
+        method: "PUT",
+        body: queryArg.modificationMoveInfos,
+        params: {
+          targetStep: queryArg.targetStep,
+        },
       }),
     }),
-    promoteWorkspace: build.mutation<
-      PromoteWorkspaceApiResponse,
-      PromoteWorkspaceApiArg
+    deleteModifications: build.mutation<
+      DeleteModificationsApiResponse,
+      DeleteModificationsApiArg
     >({
       query: (queryArg) => ({
-        url: `/v1/workspaces/${queryArg.workspaceId}/promotion`,
-        method: "POST",
-      }),
-    }),
-    deleteWorkspace: build.mutation<
-      DeleteWorkspaceApiResponse,
-      DeleteWorkspaceApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/v1/workspaces/${queryArg.workspaceId}`,
+        url: `/v1/configuration/modifications`,
         method: "DELETE",
+        params: {
+          uuids: queryArg.uuids,
+        },
       }),
     }),
     getProcessExecution: build.query<
@@ -87,24 +78,21 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
-export type GetUserWorkspaceApiResponse =
-  /** status 200 The workspace of the user */ Workspace;
-export type GetUserWorkspaceApiArg = void;
-export type CreateWorkspaceApiResponse =
-  /** status 200 The created workspace */ Workspace;
-export type CreateWorkspaceApiArg = {
-  workspaceCreation: WorkspaceCreation;
+export type MoveModificationApiResponse = unknown;
+export type MoveModificationApiArg = {
+  /** Step of the modification to move */
+  targetStep:
+    | "ESTIM_MODIFICATIONS"
+    | "ESTIM_FALLBACK_MODIFICATIONS"
+    | "LOADFLOW_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS";
+  modificationMoveInfos: ModificationMoveInfos;
 };
-export type PromoteWorkspaceApiResponse =
-  /** status 200 The new active NOMINAL configuration */ Configuration;
-export type PromoteWorkspaceApiArg = {
-  /** Workspace UUID */
-  workspaceId: string;
-};
-export type DeleteWorkspaceApiResponse = unknown;
-export type DeleteWorkspaceApiArg = {
-  /** Workspace UUID */
-  workspaceId: string;
+export type DeleteModificationsApiResponse = unknown;
+export type DeleteModificationsApiArg = {
+  /** Network modification UUIDs */
+  uuids: string[];
 };
 export type GetProcessExecutionApiResponse =
   /** status 200 Process execution for given UUID */ ProcessExecution;
@@ -162,6 +150,16 @@ export type Workspace = {
 };
 export type WorkspaceCreation = {
   name?: string;
+};
+export type ModificationMoveInfos = {
+  /** UUID of the modification to move */
+  modificationUuid: string;
+  /** UUID of the composite modification containing the modification, null if it is directly in the group */
+  sourceCompositeUuid?: string | null;
+  /** UUID of the composite modification to move the modification into, null to move it directly in the group */
+  targetCompositeUuid?: string | null;
+  /** UUID of the modification before which the modification is inserted, null to append it at the end */
+  insertBeforeUuid?: string | null;
 };
 export type ProcessStepExecution = {
   /** Process step execution id */
@@ -406,6 +404,8 @@ export const {
   useCreateWorkspaceMutation,
   usePromoteWorkspaceMutation,
   useDeleteWorkspaceMutation,
+  useMoveModificationMutation,
+  useDeleteModificationsMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,
