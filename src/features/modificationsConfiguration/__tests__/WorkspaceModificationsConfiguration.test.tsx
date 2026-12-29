@@ -81,8 +81,8 @@ function serveActiveConfiguration(id = 'nominal') {
     );
 }
 
-function problem(status: number, businessErrorCode: string) {
-    return HttpResponse.json({ status, businessErrorCode }, { status });
+function problem(status: number, detail: string) {
+    return HttpResponse.json({ status, detail }, { status });
 }
 
 function renderWorkspace() {
@@ -167,7 +167,7 @@ describe('WorkspaceModificationsConfiguration', () => {
             server.use(
                 http.post(WORKSPACES_URL, () => {
                     creations += 1;
-                    return problem(409, 'snapshotRefiner.workspaceAlreadyExists');
+                    return problem(409, 'The user already has a workspace');
                 })
             );
             renderWorkspace();
@@ -204,7 +204,11 @@ describe('WorkspaceModificationsConfiguration', () => {
         it('keeps the dialog open when the initialization fails', async () => {
             const user = userEvent.setup();
             serveWorkspace(null);
-            server.use(http.post(WORKSPACES_URL, () => problem(404, 'snapshotRefiner.noActiveNominalConfiguration')));
+            server.use(
+                http.post(WORKSPACES_URL, () =>
+                    problem(404, 'No active NOMINAL configuration to create the workspace from')
+                )
+            );
             renderWorkspace();
 
             await user.click(await screen.findByRole('button', { name: INITIALIZE }));
@@ -271,7 +275,7 @@ describe('WorkspaceModificationsConfiguration', () => {
             serveWorkspace(draft);
             server.use(
                 http.delete(`${WORKSPACES_URL}/:workspaceId`, () =>
-                    problem(409, 'snapshotRefiner.workspaceDeletionForbidden')
+                    problem(409, 'The workspace can not be deleted: another configuration depends on its configuration')
                 )
             );
             renderWorkspace();
@@ -339,7 +343,10 @@ describe('WorkspaceModificationsConfiguration', () => {
                 http.post(`${WORKSPACES_URL}/:workspaceId/promotion`, () => {
                     // promoted meanwhile by another user for instance
                     serveActiveConfiguration('another-nominal');
-                    return problem(409, 'snapshotRefiner.workspacePromotionRejected');
+                    return problem(
+                        409,
+                        'The workspace can not be promoted: the active NOMINAL configuration has changed since its creation'
+                    );
                 })
             );
             renderWorkspace();

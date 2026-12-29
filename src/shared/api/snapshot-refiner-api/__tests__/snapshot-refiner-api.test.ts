@@ -155,10 +155,10 @@ describe('workspace mutations', () => {
     });
 
     it.each([
-        [404, 'snapshotRefiner.noActiveNominalConfiguration'],
-        [400, undefined],
-    ])('rejects the creation of a workspace on a %s error', async (status, businessErrorCode) => {
-        server.use(http.post(WORKSPACES_URL, () => HttpResponse.json({ status, businessErrorCode }, { status })));
+        [404, 'No active NOMINAL configuration to create the workspace from'],
+        [400, 'The workspace name is mandatory'],
+    ])('rejects the creation of a workspace on a %s error', async (status, detail) => {
+        server.use(http.post(WORKSPACES_URL, () => HttpResponse.json({ status, detail }, { status })));
         const { wrapper } = createTestContext();
         const { result } = renderHook(() => useCreateWorkspaceMutation(), { wrapper });
 
@@ -199,7 +199,10 @@ describe('workspace mutations', () => {
         server.use(
             http.delete(`${WORKSPACES_URL}/:workspaceId`, () =>
                 HttpResponse.json(
-                    { status: 409, businessErrorCode: 'snapshotRefiner.workspaceDeletionForbidden' },
+                    {
+                        status: 409,
+                        detail: 'The workspace can not be deleted: another configuration depends on its configuration',
+                    },
                     { status: 409 }
                 )
             )
@@ -261,7 +264,10 @@ describe('workspace mutations', () => {
         server.use(
             http.post(`${WORKSPACES_URL}/:workspaceId/promotion`, () =>
                 HttpResponse.json(
-                    { status: 409, businessErrorCode: 'snapshotRefiner.workspacePromotionRejected' },
+                    {
+                        status: 409,
+                        detail: 'The workspace can not be promoted: the active NOMINAL configuration has changed since its creation',
+                    },
                     { status: 409 }
                 )
             )
