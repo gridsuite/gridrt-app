@@ -20,6 +20,7 @@ import {
     useCreateModificationMutation,
     type CreateModificationApiArg,
 } from 'shared/api/snapshot-refiner-api';
+import { useLazyGetNetworkModificationQuery, useUpdateNetworkModificationMutation } from 'shared/api/explore-api';
 import { createMenuDefinitionType } from './createMenuDefinition.type';
 import { ModificationsConfigurationTable } from './ModificationsConfigurationTable';
 
@@ -45,6 +46,23 @@ export default function ModificationsConfigurationContent({
     const newModificationDialog = newModificationType && editableModificationDialogs.get(newModificationType);
     const buttonAddRef = useRef<HTMLButtonElement>(null);
     const [createModification] = useCreateModificationMutation();
+    const [getNetworkModification] = useLazyGetNetworkModificationQuery();
+    const [updateNetworkModification] = useUpdateNetworkModificationMutation();
+
+    const fetchModification = useCallback(
+        async (modificationUuid: string) => {
+            const response = await getNetworkModification({ elementUuid: modificationUuid }).unwrap();
+            const responseBody = typeof response === 'string' ? response : JSON.stringify(response);
+            return new Response(responseBody);
+        },
+        [getNetworkModification]
+    );
+
+    const updateModification = useCallback(
+        ({ modificationUuid, body }: { modificationUuid: string; body: string }) =>
+            updateNetworkModification({ elementUuid: modificationUuid, body }).unwrap(),
+        [updateNetworkModification]
+    );
 
     const editModification = useCallback((modification: NetworkModificationMetadata) => {
         setSelectedModification(modification);
@@ -99,6 +117,8 @@ export default function ModificationsConfigurationContent({
                     onClose={handleEditModificationClose}
                     onUpdated={reFetchModifications}
                     modificationUuid={selectedModification.uuid}
+                    fetchModification={fetchModification}
+                    updateModification={updateModification}
                     {...editableModificationDialogs.get(selectedModification.type)!}
                 />
             )}
@@ -115,6 +135,8 @@ export default function ModificationsConfigurationContent({
                     open={!!newModificationType}
                     onClose={handleNewModificationClose}
                     onCreate={handleCreateModification}
+                    fetchModification={fetchModification}
+                    updateModification={updateModification}
                     {...newModificationDialog}
                 />
             )}

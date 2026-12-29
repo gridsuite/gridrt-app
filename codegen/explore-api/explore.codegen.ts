@@ -16,7 +16,7 @@ const config: ConfigFile = {
     exportName: 'exploreGeneratedApi',
     hooks: true,
     useEnumType: true,
-    filterEndpoints: ['duplicateExistingCase'],
+    filterEndpoints: ['duplicateExistingCase', 'getNetworkModification', 'updateNetworkModification'],
     endpointOverrides: gatewayManagedHeaderOverrides,
 };
 

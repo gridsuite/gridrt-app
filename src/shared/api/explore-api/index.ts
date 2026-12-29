@@ -5,5 +5,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { exploreGeneratedApi } from './explore.generated';
+
 export { exploreBaseApi } from './explore-base-api';
-export { useDuplicateExistingCaseMutation } from './explore.generated';
+export {
+    useDuplicateExistingCaseMutation,
+    useGetNetworkModificationQuery,
+    useUpdateNetworkModificationMutation,
+} from './explore.generated';
+export const { useLazyGetNetworkModificationQuery } = exploreGeneratedApi;

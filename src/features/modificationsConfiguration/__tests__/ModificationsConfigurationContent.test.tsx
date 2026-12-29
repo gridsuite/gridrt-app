@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
     createModification: vi.fn(),
     dialogProps: null as null | { onCreate?: unknown },
     snackSuccess: vi.fn(),
+    updateNetworkModification: vi.fn(),
 }));
 
 vi.mock('@gridsuite/commons-ui', () => ({
