@@ -39,17 +39,6 @@ const injectedRtkApi = api.injectEndpoints({
         method: "POST",
       }),
     }),
-    runFromCase: build.mutation<RunFromCaseApiResponse, RunFromCaseApiArg>({
-      query: (queryArg) => ({
-        url: `/v1/run/cases/${queryArg.caseUuid}`,
-        method: "POST",
-        params: {
-          loadflowParametersUuid: queryArg.loadflowParametersUuid,
-          stateEstimationParametersUuid: queryArg.stateEstimationParametersUuid,
-          processType: queryArg.processType,
-        },
-      }),
-    }),
     deleteModifications: build.mutation<
       DeleteModificationsApiResponse,
       DeleteModificationsApiArg
@@ -59,6 +48,17 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
         params: {
           uuids: queryArg.uuids,
+        },
+      }),
+    }),
+    runFromCase: build.mutation<RunFromCaseApiResponse, RunFromCaseApiArg>({
+      query: (queryArg) => ({
+        url: `/v1/run/cases/${queryArg.caseUuid}`,
+        method: "POST",
+        params: {
+          loadflowParametersUuid: queryArg.loadflowParametersUuid,
+          stateEstimationParametersUuid: queryArg.stateEstimationParametersUuid,
+          processType: queryArg.processType,
         },
       }),
     }),
@@ -150,6 +150,13 @@ export type PromoteWorkspaceApiArg = {
   /** Workspace UUID */
   workspaceId: string;
 };
+export type DeleteModificationsApiResponse = unknown;
+export type DeleteModificationsApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
+  /** Network modification UUIDs */
+  uuids: string[];
+};
 export type RunFromCaseApiResponse =
   /** status 200 The snapshot refinement workflow has been started */ string;
 export type RunFromCaseApiArg = {
@@ -157,13 +164,6 @@ export type RunFromCaseApiArg = {
   loadflowParametersUuid?: string;
   stateEstimationParametersUuid?: string;
   processType: "AUTO" | "MANUAL";
-};
-export type DeleteModificationsApiResponse = unknown;
-export type DeleteModificationsApiArg = {
-  /** Workspace UUID */
-  workspaceId: string;
-  /** Network modification UUIDs */
-  uuids: string[];
 };
 export type DeleteWorkspaceApiResponse = unknown;
 export type DeleteWorkspaceApiArg = {
@@ -481,8 +481,8 @@ export const {
   useGetUserWorkspaceQuery,
   useCreateWorkspaceMutation,
   usePromoteWorkspaceMutation,
-  useRunFromCaseMutation,
   useDeleteModificationsMutation,
+  useRunFromCaseMutation,
   useDeleteWorkspaceMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
