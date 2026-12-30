@@ -17,20 +17,25 @@ import { ComponentProps, useCallback, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import {
     ModificationTargetStep,
-    useCreateModificationMutation,
-    type CreateModificationApiArg,
+    useCreateWorkspaceModificationMutation,
+    type CreateWorkspaceModificationApiArg,
 } from 'shared/api/snapshot-refiner-api';
 import { createMenuDefinitionType } from './createMenuDefinition.type';
 import { ModificationsConfigurationTable } from './ModificationsConfigurationTable';
 
 type CreateModificationHandler = NonNullable<ComponentProps<typeof ModificationDialog>['onCreate']>;
 
+/**
+ * The modifications of a step, editable only within a workspace, otherwise shown read-only
+ */
 export default function ModificationsConfigurationContent({
+    workspaceId,
     modifications,
     isFetching,
     currentTargetStep,
     reFetchModifications,
 }: Readonly<{
+    workspaceId?: string;
     modifications: NetworkModificationMetadata[];
     isFetching: boolean;
     currentTargetStep: ModificationTargetStep;
@@ -44,13 +49,14 @@ export default function ModificationsConfigurationContent({
     const [newModificationType, setNewModificationType] = useState<ModificationType>();
     const newModificationDialog = newModificationType && editableModificationDialogs.get(newModificationType);
     const buttonAddRef = useRef<HTMLButtonElement>(null);
-    const [createModification] = useCreateModificationMutation();
+    const [createModification] = useCreateWorkspaceModificationMutation();
+    const isEditable = workspaceId !== undefined;
 
-    const editModification = useCallback((modification: NetworkModificationMetadata) => {
+    const openModification = useCallback((modification: NetworkModificationMetadata) => {
         setSelectedModification(modification);
     }, []);
 
-    const handleEditModificationClose = useCallback(() => {
+    const handleModificationClose = useCallback(() => {
         setSelectedModification(undefined);
     }, []);
 
@@ -59,13 +65,16 @@ export default function ModificationsConfigurationContent({
     }, []);
 
     const handleCreateModification = useCallback<CreateModificationHandler>(
-        async (dto: CreateModificationApiArg['body']) => {
-            await createModification({ targetStep: currentTargetStep, body: dto }).unwrap();
+        async (dto: CreateWorkspaceModificationApiArg['body']) => {
+            if (workspaceId === undefined) {
+                return;
+            }
+            await createModification({ workspaceId, targetStep: currentTargetStep, body: dto }).unwrap();
             snackSuccess({
                 messageTxt: intl.formatMessage({ id: 'createModification.message.succeeded' }),
             });
         },
-        [createModification, currentTargetStep, intl, snackSuccess]
+        [createModification, currentTargetStep, intl, snackSuccess, workspaceId]
     );
 
     const modificationMenuSelected = (id: string) => {
@@ -85,32 +94,36 @@ export default function ModificationsConfigurationContent({
     return (
         <>
             <ModificationsConfigurationTable
-                onEdit={editModification}
+                workspaceId={workspaceId}
+                onEdit={openModification}
                 handleNewModification={handleNewModification}
                 buttonAddRef={buttonAddRef}
                 modifications={modifications}
                 isFetching={isFetching}
                 currentTargetStep={currentTargetStep}
             />
-            {/* Edit existing modification */}
+            {/* Edit existing modification, or only show it when not editable */}
             {selectedModification && (
                 <ModificationDialog
                     open={!!selectedModification}
-                    onClose={handleEditModificationClose}
+                    onClose={handleModificationClose}
                     onUpdated={reFetchModifications}
                     modificationUuid={selectedModification.uuid}
+                    isReadOnly={!isEditable}
                     {...editableModificationDialogs.get(selectedModification.type)!}
                 />
             )}
-            <NetworkModificationsMenu
-                open={openNetworkModificationsMenu}
-                onClose={handleCloseNetworkModificationMenu}
-                onItemClick={modificationMenuSelected}
-                anchorEl={buttonAddRef.current}
-                menuSections={createMenuDefinitionType}
-            />
+            {isEditable && (
+                <NetworkModificationsMenu
+                    open={openNetworkModificationsMenu}
+                    onClose={handleCloseNetworkModificationMenu}
+                    onItemClick={modificationMenuSelected}
+                    anchorEl={buttonAddRef.current}
+                    menuSections={createMenuDefinitionType}
+                />
+            )}
             {/* Add new modification */}
-            {newModificationDialog && (
+            {isEditable && newModificationDialog && (
                 <ModificationDialog
                     open={!!newModificationType}
                     onClose={handleNewModificationClose}

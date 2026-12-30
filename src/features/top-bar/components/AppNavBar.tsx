@@ -12,7 +12,11 @@ import { type ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { APP_PATHS } from '../../../app/router/app-paths';
 
+export type NavBarPage = 'processHistory' | 'modificationsConfiguration';
+
 export interface NavBarTab {
+    /** the same for the tabs of a page in both modes, so that the page stays shown when switching the mode */
+    page: NavBarPage;
     icon: ReactNode;
     labelId: string;
     path: string;
@@ -21,22 +25,32 @@ export interface NavBarTab {
 
 export const navBarTabs: NavBarTab[] = [
     {
+        page: 'processHistory',
         icon: <ListAlt />,
         labelId: 'topBar.processHistory.auto',
         path: APP_PATHS.processHistory.auto,
         sandboxMode: false,
     },
     {
+        page: 'processHistory',
         icon: <ListAlt />,
         labelId: 'topBar.processHistory.manual',
         path: APP_PATHS.processHistory.manual,
         sandboxMode: true,
     },
     {
+        page: 'modificationsConfiguration',
         icon: <Settings />,
         labelId: 'topBar.modificationsConfiguration',
         path: APP_PATHS.modificationsConfiguration,
         sandboxMode: false,
+    },
+    {
+        page: 'modificationsConfiguration',
+        icon: <Settings />,
+        labelId: 'topBar.modificationsConfiguration',
+        path: APP_PATHS.sandboxModificationsConfiguration,
+        sandboxMode: true,
     },
 ];
 

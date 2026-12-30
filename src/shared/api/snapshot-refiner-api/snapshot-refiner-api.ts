@@ -24,8 +24,15 @@ export type RunSnapshotRefinerApiArg = {
     processType: ProcessType;
 };
 
-export type CreateModificationApiArg = {
+export type WorkspaceApiArg = {
+    workspaceId: string;
+};
+
+export type GetWorkspaceModificationsApiArg = WorkspaceApiArg & {
     targetStep: ModificationTargetStep;
+};
+
+export type CreateWorkspaceModificationApiArg = GetWorkspaceModificationsApiArg & {
     body: Record<string, unknown>;
 };
 
@@ -46,9 +53,17 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
                 params: { targetStep },
             }),
         }),
-        createModification: build.mutation<string, CreateModificationApiArg>({
-            query: ({ targetStep, body }) => ({
-                url: '/v1/configuration/modifications',
+        getWorkspaceModifications: build.query<NetworkModificationMetadata[], GetWorkspaceModificationsApiArg>({
+            // refreshed by the notification of the changes of the modifications of any configuration, a workspace included
+            providesTags: [SnapshotRefinerTags.ConfigurationModifications],
+            query: ({ workspaceId, targetStep }) => ({
+                url: `/v1/workspaces/${workspaceId}/configuration/modifications`,
+                params: { targetStep },
+            }),
+        }),
+        createWorkspaceModification: build.mutation<void, CreateWorkspaceModificationApiArg>({
+            query: ({ workspaceId, targetStep, body }) => ({
+                url: `/v1/workspaces/${workspaceId}/configuration/modifications`,
                 method: 'POST',
                 params: { targetStep },
                 body,
@@ -100,8 +115,9 @@ const injectedRtkApi = snapshotRefinerBaseApi.injectEndpoints({
 });
 
 export const {
-    useCreateModificationMutation,
     useRunSnapshotRefinerMutation,
     useDownloadResultCaseMutation,
     useLazyGetConfigurationModificationsQuery,
+    useLazyGetWorkspaceModificationsQuery,
+    useCreateWorkspaceModificationMutation,
 } = injectedRtkApi;

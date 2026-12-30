@@ -10,10 +10,12 @@ import { useCallback, useState } from 'react';
 import { useDeleteModificationsMutation } from 'shared/api/snapshot-refiner-api';
 
 type UseModificationDeletionParams = {
+    /** the workspace whose modifications are deleted */
+    workspaceId?: string;
     onSuccess: () => void;
 };
 
-export function useModificationDeletion({ onSuccess }: UseModificationDeletionParams) {
+export function useModificationDeletion({ workspaceId, onSuccess }: UseModificationDeletionParams) {
     const [deleteModifications, { isLoading: isDeleting }] = useDeleteModificationsMutation();
     const [deletionTargets, setDeletionTargets] = useState<string[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -29,12 +31,18 @@ export function useModificationDeletion({ onSuccess }: UseModificationDeletionPa
     const closeDialog = useCallback(() => setIsDialogOpen(false), []);
 
     const confirm = async () => {
-        if (!isDialogOpen || isDeleting || isConfirmingDeletion || deletionTargets.length === 0) {
+        if (
+            workspaceId === undefined ||
+            !isDialogOpen ||
+            isDeleting ||
+            isConfirmingDeletion ||
+            deletionTargets.length === 0
+        ) {
             return;
         }
         setIsConfirmingDeletion(true);
         try {
-            const result = await deleteModifications({ uuids: deletionTargets });
+            const result = await deleteModifications({ workspaceId, uuids: deletionTargets });
             if (!result.error) {
                 onSuccess();
                 closeDialog();

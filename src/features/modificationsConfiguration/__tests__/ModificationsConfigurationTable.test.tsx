@@ -17,6 +17,7 @@ import { DeleteModificationCell } from '../DeleteModificationCell';
 import { ModificationsConfigurationTable } from '../ModificationsConfigurationTable';
 
 type TableProps = ComponentProps<typeof NetworkModificationsTable>;
+const WORKSPACE_ID = 'workspace-1';
 const mocks = vi.hoisted(() => ({
     deleteModifications: vi.fn(),
     moveModification: vi.fn(),
@@ -116,6 +117,7 @@ function renderTable(
                 onEdit={mocks.onEdit}
                 handleNewModification={mocks.onAdd}
                 buttonAddRef={buttonAddRef}
+                workspaceId={WORKSPACE_ID}
                 {...overrides}
             />
         </IntlProvider>
@@ -144,6 +146,20 @@ describe('ModificationsConfigurationTable', () => {
         ]);
         expect(getTableProps().isRowDragDisabled).toBe(false);
         expect(screen.getByRole('button', { name: 'Delete selected modifications' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Add modification' })).toBeEnabled();
+    });
+
+    it('only allows to open the modifications without workspace', () => {
+        renderTable({ workspaceId: undefined });
+
+        expect(getTableProps().columns.map(({ id }) => id)).toEqual(['modificationName']);
+        expect(getTableProps().isRowDragDisabled).toBe(true);
+        expect(getTableProps().onMoveModifications).toBeUndefined();
+        expect(screen.queryByRole('button', { name: 'Add modification' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Delete selected modifications' })).not.toBeInTheDocument();
+
+        act(() => getTableProps().handleCellClick(rows[0]));
+        expect(mocks.onEdit).toHaveBeenCalledExactlyOnceWith(rows[0]);
     });
 
     it.each([
@@ -166,6 +182,7 @@ describe('ModificationsConfigurationTable', () => {
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
         await waitFor(() =>
             expect(mocks.deleteModifications).toHaveBeenCalledWith({
+                workspaceId: WORKSPACE_ID,
                 uuids: [rows[1].uuid],
             })
         );
@@ -210,7 +227,7 @@ describe('ModificationsConfigurationTable', () => {
         expect(getTableProps().isRowDragDisabled).toBe(true);
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(mocks.deleteModifications).toHaveBeenCalledWith({ uuids });
+        expect(mocks.deleteModifications).toHaveBeenCalledWith({ workspaceId: WORKSPACE_ID, uuids });
         expect(getTableProps().modificationUuidsToReset).toEqual(uuids);
         expect(screen.getByRole('button', { name: 'Delete selected modifications' })).toBeDisabled();
     });
@@ -301,6 +318,7 @@ describe('ModificationsConfigurationTable', () => {
             await onMoveModifications!([move]);
         });
         expect(mocks.moveModification).toHaveBeenCalledExactlyOnceWith({
+            workspaceId: WORKSPACE_ID,
             targetStep,
             modificationMoveInfos: move,
         });
@@ -319,6 +337,7 @@ describe('ModificationsConfigurationTable', () => {
         });
         expect(mocks.moveModification).toHaveBeenCalledTimes(2);
         expect(mocks.moveModification).toHaveBeenNthCalledWith(2, {
+            workspaceId: WORKSPACE_ID,
             targetStep: ModificationTargetStep.ESTIM_MODIFICATIONS,
             modificationMoveInfos: moves[1],
         });

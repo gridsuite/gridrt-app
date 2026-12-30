@@ -6,7 +6,7 @@ const injectedRtkApi = api.injectEndpoints({
       MoveModificationApiArg
     >({
       query: (queryArg) => ({
-        url: `/v1/configuration/modifications/move`,
+        url: `/v1/workspaces/${queryArg.workspaceId}/configuration/modifications/move`,
         method: "PUT",
         body: queryArg.modificationMoveInfos,
         params: {
@@ -14,16 +14,50 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    getUserWorkspace: build.query<
+      GetUserWorkspaceApiResponse,
+      GetUserWorkspaceApiArg
+    >({
+      query: () => ({ url: `/v1/workspaces` }),
+    }),
+    createWorkspace: build.mutation<
+      CreateWorkspaceApiResponse,
+      CreateWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces`,
+        method: "POST",
+        body: queryArg.workspaceCreation,
+      }),
+    }),
+    promoteWorkspace: build.mutation<
+      PromoteWorkspaceApiResponse,
+      PromoteWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces/${queryArg.workspaceId}/promotion`,
+        method: "POST",
+      }),
+    }),
     deleteModifications: build.mutation<
       DeleteModificationsApiResponse,
       DeleteModificationsApiArg
     >({
       query: (queryArg) => ({
-        url: `/v1/configuration/modifications`,
+        url: `/v1/workspaces/${queryArg.workspaceId}/configuration/modifications`,
         method: "DELETE",
         params: {
           uuids: queryArg.uuids,
         },
+      }),
+    }),
+    deleteWorkspace: build.mutation<
+      DeleteWorkspaceApiResponse,
+      DeleteWorkspaceApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces/${queryArg.workspaceId}`,
+        method: "DELETE",
       }),
     }),
     getProcessExecution: build.query<
@@ -68,12 +102,20 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    getActiveConfiguration: build.query<
+      GetActiveConfigurationApiResponse,
+      GetActiveConfigurationApiArg
+    >({
+      query: () => ({ url: `/v1/configuration` }),
+    }),
   }),
   overrideExisting: false,
 });
 export { injectedRtkApi as snapshotRefinerGeneratedApi };
 export type MoveModificationApiResponse = unknown;
 export type MoveModificationApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
   /** Step of the modification to move */
   targetStep:
     | "ESTIM_MODIFICATIONS"
@@ -83,10 +125,31 @@ export type MoveModificationApiArg = {
     | "LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS";
   modificationMoveInfos: ModificationMoveInfos;
 };
+export type GetUserWorkspaceApiResponse =
+  /** status 200 The workspace of the user */ Workspace;
+export type GetUserWorkspaceApiArg = void;
+export type CreateWorkspaceApiResponse =
+  /** status 200 The created workspace */ Workspace;
+export type CreateWorkspaceApiArg = {
+  workspaceCreation: WorkspaceCreation;
+};
+export type PromoteWorkspaceApiResponse =
+  /** status 200 The new active NOMINAL configuration */ Configuration;
+export type PromoteWorkspaceApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
+};
 export type DeleteModificationsApiResponse = unknown;
 export type DeleteModificationsApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
   /** Network modification UUIDs */
   uuids: string[];
+};
+export type DeleteWorkspaceApiResponse = unknown;
+export type DeleteWorkspaceApiArg = {
+  /** Workspace UUID */
+  workspaceId: string;
 };
 export type GetProcessExecutionApiResponse =
   /** status 200 Process execution for given UUID */ ProcessExecution;
@@ -119,6 +182,9 @@ export type GetAllProcessExecutionsApiArg = {
   /** processType */
   processType: "AUTO" | "MANUAL";
 };
+export type GetActiveConfigurationApiResponse =
+  /** status 200 Active configuration */ Configuration;
+export type GetActiveConfigurationApiArg = void;
 export type ModificationMoveInfos = {
   /** UUID of the modification to move */
   modificationUuid: string;
@@ -128,6 +194,29 @@ export type ModificationMoveInfos = {
   targetCompositeUuid?: string | null;
   /** UUID of the modification before which the modification is inserted, null to append it at the end */
   insertBeforeUuid?: string | null;
+};
+export type Configuration = {
+  id?: string;
+  status?: ConfigurationStatus;
+  type?: ConfigurationType;
+  parentId?: string;
+  workspaceId?: string;
+  createdAt?: string;
+  beforeEstimGroupId?: string;
+  afterEstimSuccessGroupId?: string;
+  afterEstimFailureGroupId?: string;
+  loadflowFailureBeforeEstimGroupId?: string;
+  loadflowFailureAfterEstimGroupId?: string;
+};
+export type Workspace = {
+  id?: string;
+  name?: string;
+  ownerUserId?: string;
+  createdAt?: string;
+  configuration?: Configuration;
+};
+export type WorkspaceCreation = {
+  name?: string;
 };
 export type ProcessStepExecution = {
   /** Process step execution id */
@@ -277,6 +366,14 @@ export type ProcessDiagnostic = {
   /** Measurements invalidated as erroneous by the state estimation, sorted by equipment id and measurement type */
   invalidatedMeasurements: InvalidatedMeasurement[];
 };
+export enum ConfigurationStatus {
+  Active = "ACTIVE",
+  Inactive = "INACTIVE",
+}
+export enum ConfigurationType {
+  Nominal = "NOMINAL",
+  Workspace = "WORKSPACE",
+}
 export enum CaseDeletionStatus {
   None = "NONE",
   Failed = "FAILED",
@@ -362,10 +459,15 @@ export enum MeasurementType {
 }
 export const {
   useMoveModificationMutation,
+  useGetUserWorkspaceQuery,
+  useCreateWorkspaceMutation,
+  usePromoteWorkspaceMutation,
   useDeleteModificationsMutation,
+  useDeleteWorkspaceMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,
   useGetProcessSummaryQuery,
   useGetProcessDiagnosticQuery,
   useGetAllProcessExecutionsQuery,
+  useGetActiveConfigurationQuery,
 } = injectedRtkApi;

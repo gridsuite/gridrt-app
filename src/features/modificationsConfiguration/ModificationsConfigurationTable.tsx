@@ -30,17 +30,8 @@ import { ModificationDeletionContext } from './modification-deletion-context';
 
 type ModificationTableProps = ComponentProps<typeof NetworkModificationsTable>;
 
-const createColumns = (hasSelection: boolean): ModificationTableProps['columns'] => [
-    { id: BASE_MODIFICATION_TABLE_COLUMNS.DRAG_HANDLE.id, cell: DragHandleRenderer, size: 24, minSize: 24 },
-    {
-        id: BASE_MODIFICATION_TABLE_COLUMNS.SELECT.id,
-        header: SelectHeaderRenderer,
-        cell: SelectCellRenderer,
-        size: 32,
-        minSize: 32,
-        meta: { cellStyle: networkModificationTableStyles.columnCell.select },
-    },
-    {
+const createColumns = (hasSelection: boolean, isEditable: boolean): ModificationTableProps['columns'] => {
+    const nameColumn: ModificationTableProps['columns'][number] = {
         id: BASE_MODIFICATION_TABLE_COLUMNS.NAME.id,
         header: NameHeaderRenderer,
         cell: NameCellRenderer,
@@ -51,11 +42,29 @@ const createColumns = (hasSelection: boolean): ModificationTableProps['columns']
             },
         },
         minSize: 160,
-    },
-    { id: 'delete', size: 40, minSize: 40, cell: DeleteModificationCell },
-];
+    };
+    // the modifications that can not be edited can only be opened, not moved, selected nor deleted
+    if (!isEditable) {
+        return [nameColumn];
+    }
+    return [
+        { id: BASE_MODIFICATION_TABLE_COLUMNS.DRAG_HANDLE.id, cell: DragHandleRenderer, size: 24, minSize: 24 },
+        {
+            id: BASE_MODIFICATION_TABLE_COLUMNS.SELECT.id,
+            header: SelectHeaderRenderer,
+            cell: SelectCellRenderer,
+            size: 32,
+            minSize: 32,
+            meta: { cellStyle: networkModificationTableStyles.columnCell.select },
+        },
+        nameColumn,
+        { id: 'delete', size: 40, minSize: 40, cell: DeleteModificationCell },
+    ];
+};
 
 type ModificationsConfigurationTableProps = {
+    /** the workspace whose modifications are edited, the modifications being read-only without workspace */
+    workspaceId?: string;
     modifications: NetworkModificationMetadata[];
     isFetching: boolean;
     currentTargetStep: ModificationTargetStep;
@@ -65,6 +74,7 @@ type ModificationsConfigurationTableProps = {
 };
 
 export function ModificationsConfigurationTable({
+    workspaceId,
     modifications,
     isFetching,
     currentTargetStep,
@@ -73,11 +83,12 @@ export function ModificationsConfigurationTable({
     buttonAddRef,
 }: Readonly<ModificationsConfigurationTableProps>) {
     const intl = useIntl();
+    const isEditable = workspaceId !== undefined;
     const [selectedRows, setSelectedRows] = useState<NetworkModificationMetadata[]>([]);
     const [modificationUuidsToReset, setModificationUuidsToReset] =
         useState<ModificationTableProps['modificationUuidsToReset']>();
     const hasSelection = selectedRows.length > 0;
-    const columns = useMemo(() => createColumns(hasSelection), [hasSelection]);
+    const columns = useMemo(() => createColumns(hasSelection, isEditable), [hasSelection, isEditable]);
 
     const {
         isMoving,
@@ -86,7 +97,7 @@ export function ModificationsConfigurationTable({
         onRowDragStart,
         onRowDragEnd,
         onMoveModifications,
-    } = useModificationMove({ modifications, isFetching, currentTargetStep });
+    } = useModificationMove({ workspaceId, modifications, isFetching, currentTargetStep });
 
     const {
         isDeleting,
@@ -96,6 +107,7 @@ export function ModificationsConfigurationTable({
         closeDialog: closeDeleteDialog,
         confirm: confirmDeletion,
     } = useModificationDeletion({
+        workspaceId,
         onSuccess: () => {
             setModificationUuidsToReset(selectedRows.map(({ uuid }) => uuid));
             setSelectedRows([]);
@@ -122,31 +134,33 @@ export function ModificationsConfigurationTable({
 
     return (
         <Stack spacing={2} sx={{ height: '100%' }}>
-            {/* There is a margin inside NetworkModificationsTable so we need this little margin to align with the button */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 1, mr: 1 }}>
-                <Divider orientation="vertical" flexItem />
-                <Tooltip title={<FormattedMessage id="ModificationConfigDeleteSelected" />}>
-                    <Box component="span" sx={{ display: 'inline-flex' }}>
-                        <IconButton
-                            aria-label={intl.formatMessage({ id: 'ModificationConfigDeleteSelected' })}
-                            disabled={!hasSelection || isActionDisabled}
-                            onClick={() => openDeleteDialog(selectedRows)}
-                        >
-                            <DeleteIcon fontSize="small" />
-                        </IconButton>
-                    </Box>
-                </Tooltip>
-                <Divider orientation="vertical" flexItem />
-                <Button
-                    variant="contained"
-                    ref={buttonAddRef}
-                    onClick={handleNewModification}
-                    endIcon={<KeyboardArrowDown />}
-                    sx={{ ...buttonStyles.defaultButton, ml: 1 }}
-                >
-                    <FormattedMessage id="ModificationConfigAddModification" />
-                </Button>
-            </Box>
+            {isEditable && (
+                // There is a margin inside NetworkModificationsTable so we need this little margin to align with the button
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 1, mr: 1 }}>
+                    <Divider orientation="vertical" flexItem />
+                    <Tooltip title={<FormattedMessage id="ModificationConfigDeleteSelected" />}>
+                        <Box component="span" sx={{ display: 'inline-flex' }}>
+                            <IconButton
+                                aria-label={intl.formatMessage({ id: 'ModificationConfigDeleteSelected' })}
+                                disabled={!hasSelection || isActionDisabled}
+                                onClick={() => openDeleteDialog(selectedRows)}
+                            >
+                                <DeleteIcon fontSize="small" />
+                            </IconButton>
+                        </Box>
+                    </Tooltip>
+                    <Divider orientation="vertical" flexItem />
+                    <Button
+                        variant="contained"
+                        ref={buttonAddRef}
+                        onClick={handleNewModification}
+                        endIcon={<KeyboardArrowDown />}
+                        sx={{ ...buttonStyles.defaultButton, ml: 1 }}
+                    >
+                        <FormattedMessage id="ModificationConfigAddModification" />
+                    </Button>
+                </Box>
+            )}
             <ModificationDeletionContext.Provider value={deletionActions}>
                 <NetworkModificationsTable
                     columns={columns}
@@ -157,7 +171,7 @@ export function ModificationsConfigurationTable({
                     onRowDragEnd={onRowDragEnd}
                     onSelectedRowsChange={setSelectedRows}
                     onMoveModifications={onMoveModifications}
-                    isRowDragDisabled={isTableDisabled}
+                    isRowDragDisabled={!isEditable || isTableDisabled}
                     isDisabled={isTableDisabled}
                     modificationUuidsToReset={modificationUuidsToReset}
                     highlightedModificationUuid={null}

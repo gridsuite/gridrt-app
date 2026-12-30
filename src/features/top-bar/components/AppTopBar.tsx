@@ -34,7 +34,10 @@ function AppTopBar({ userProfile }: Readonly<AppTopBarProps>) {
     const processType = isSandboxMode ? ProcessType.Manual : ProcessType.Auto;
 
     const handleSandboxModeChange = (enabled: boolean) => {
-        navigate(enabled ? APP_PATHS.processHistory.manual : APP_PATHS.processHistory.auto);
+        // stays on the same page in the other mode when it exists there, e.g. the modifications configuration
+        const counterpartTab = navBarTabs.find((tab) => tab.sandboxMode === enabled && tab.page === currentTab?.page);
+        const defaultPath = enabled ? APP_PATHS.processHistory.manual : APP_PATHS.processHistory.auto;
+        navigate(counterpartTab?.path ?? defaultPath);
     };
 
     return (
