@@ -30,7 +30,7 @@ export default function WorkspaceModificationsConfiguration() {
             <Alert
                 severity="error"
                 action={
-                    <Button color="inherit" size="small" onClick={() => refetch()}>
+                    <Button color="inherit" size="small" onClick={refetch}>
                         <FormattedMessage id="workspace.retry" />
                     </Button>
                 }
