@@ -18,6 +18,7 @@ export {
     useCreateWorkspaceMutation,
     useDeleteWorkspaceMutation,
     usePromoteWorkspaceMutation,
+    useImportCompositeModificationsMutation,
     useRunFromCaseMutation,
     useGetAllProcessExecutionsQuery,
     useGetProcessExecutionQuery,
@@ -26,6 +27,7 @@ export {
     useDeleteProcessExecutionMutation,
 } from './snapshot-refiner.generated';
 export type {
+    CompositeModificationImport,
     Configuration,
     Workspace,
     ProcessExecution,
@@ -36,6 +38,7 @@ export type {
     RunFromCaseApiResponse,
 } from './snapshot-refiner.generated';
 export {
+    CompositeModificationAction,
     CaseDeletionStatus,
     ReportDeletionStatus,
     ProcessStepType,

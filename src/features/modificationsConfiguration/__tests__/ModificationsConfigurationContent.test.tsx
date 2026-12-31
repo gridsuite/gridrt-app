@@ -43,6 +43,7 @@ vi.mock('@gridsuite/commons-ui', () => ({
     },
     ModificationType: {
         SUBSTATION_CREATION: 'SUBSTATION_CREATION',
+        COMPOSITE_MODIFICATION: 'COMPOSITE_MODIFICATION',
         SUBSTATION_MODIFICATION: 'SUBSTATION_MODIFICATION',
         EQUIPMENT_DELETION: 'EQUIPMENT_DELETION',
         VOLTAGE_LEVEL_CREATION: 'VOLTAGE_LEVEL_CREATION',
@@ -53,6 +54,12 @@ vi.mock('@gridsuite/commons-ui', () => ({
         </button>
     ),
     useSnackMessage: () => ({ snackSuccess: mocks.snackSuccess }),
+}));
+
+vi.mock('../components/ImportCompositeModificationsDialog', () => ({
+    ImportCompositeModificationsDialog: ({ workspaceId, targetStep }: { workspaceId: string; targetStep: string }) => (
+        <div>{`import into ${workspaceId}/${targetStep}`}</div>
+    ),
 }));
 
 vi.mock('shared/api/snapshot-refiner-api', async (importOriginal) => ({
@@ -76,11 +83,21 @@ vi.mock('../ModificationsConfigurationTable', async () => {
         ModificationsConfigurationTable: ({
             workspaceId,
             onEdit,
+            onImport,
         }: ComponentProps<typeof ModificationsConfigurationTable>) => (
             <>
                 <span>{`table of workspace: ${workspaceId ?? 'none'}`}</span>
+                <button type="button" onClick={onImport}>
+                    Import composites
+                </button>
                 <button type="button" onClick={() => onEdit(modification)}>
                     Existing modification
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onEdit({ ...modification, type: ModificationType.COMPOSITE_MODIFICATION })}
+                >
+                    Imported composite
                 </button>
             </>
         ),
@@ -173,6 +190,18 @@ describe('ModificationsConfigurationContent edition', () => {
     beforeEach(() => {
         mocks.createModification.mockReset();
         mocks.dialogProps = null;
+    });
+
+    it('opens the import for the selected step of the current workspace', () => {
+        renderContent('en');
+        fireEvent.click(screen.getByRole('button', { name: 'Import composites' }));
+        expect(screen.getByText(`import into ${WORKSPACE_ID}/ESTIM_MODIFICATIONS`)).toBeInTheDocument();
+    });
+
+    it('does not open an equipment dialog when clicking an imported composite', () => {
+        renderContent('en');
+        fireEvent.click(screen.getByRole('button', { name: 'Imported composite' }));
+        expect(screen.queryByTestId('modification-dialog')).not.toBeInTheDocument();
     });
 
     it('allows to add and edit the modifications of a workspace', () => {

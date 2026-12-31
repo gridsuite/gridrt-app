@@ -20,6 +20,7 @@ import {
     useCreateWorkspaceModificationMutation,
     type CreateWorkspaceModificationApiArg,
 } from 'shared/api/snapshot-refiner-api';
+import { ImportCompositeModificationsDialog } from './components/ImportCompositeModificationsDialog';
 import { createMenuDefinitionType } from './createMenuDefinition.type';
 import { ModificationsConfigurationTable } from './ModificationsConfigurationTable';
 
@@ -45,7 +46,9 @@ export default function ModificationsConfigurationContent({
     const { snackSuccess } = useSnackMessage();
     const [selectedModification, setSelectedModification] = useState<NetworkModificationMetadata>();
     const editableModificationDialogs = useMemo(() => GetEditableModificationDialogs(intl), [intl]);
+    const selectedDialog = selectedModification && editableModificationDialogs.get(selectedModification.type);
     const [openNetworkModificationsMenu, setOpenNetworkModificationsMenu] = useState(false);
+    const [isImportOpen, setIsImportOpen] = useState(false);
     const [newModificationType, setNewModificationType] = useState<ModificationType>();
     const newModificationDialog = newModificationType && editableModificationDialogs.get(newModificationType);
     const buttonAddRef = useRef<HTMLButtonElement>(null);
@@ -96,21 +99,29 @@ export default function ModificationsConfigurationContent({
             <ModificationsConfigurationTable
                 workspaceId={workspaceId}
                 onEdit={openModification}
+                onImport={() => setIsImportOpen(true)}
                 handleNewModification={handleNewModification}
                 buttonAddRef={buttonAddRef}
                 modifications={modifications}
                 isFetching={isFetching}
                 currentTargetStep={currentTargetStep}
             />
+            {isEditable && isImportOpen && (
+                <ImportCompositeModificationsDialog
+                    workspaceId={workspaceId}
+                    targetStep={currentTargetStep}
+                    onClose={() => setIsImportOpen(false)}
+                />
+            )}
             {/* Edit existing modification, or only show it when not editable */}
-            {selectedModification && (
+            {selectedModification && selectedDialog && (
                 <ModificationDialog
-                    open={!!selectedModification}
+                    open
                     onClose={handleModificationClose}
                     onUpdated={reFetchModifications}
                     modificationUuid={selectedModification.uuid}
                     isReadOnly={!isEditable}
-                    {...editableModificationDialogs.get(selectedModification.type)!}
+                    {...selectedDialog}
                 />
             )}
             {isEditable && (

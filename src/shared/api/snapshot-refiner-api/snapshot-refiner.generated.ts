@@ -51,6 +51,20 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    importCompositeModifications: build.mutation<
+      ImportCompositeModificationsApiResponse,
+      ImportCompositeModificationsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/v1/workspaces/${queryArg.workspaceId}/configuration/modifications/import`,
+        method: "POST",
+        body: queryArg.body,
+        params: {
+          targetStep: queryArg.targetStep,
+          action: queryArg.action,
+        },
+      }),
+    }),
     runFromCase: build.mutation<RunFromCaseApiResponse, RunFromCaseApiArg>({
       query: (queryArg) => ({
         url: `/v1/run/cases/${queryArg.caseUuid}`,
@@ -157,6 +171,18 @@ export type DeleteModificationsApiArg = {
   /** Network modification UUIDs */
   uuids: string[];
 };
+export type ImportCompositeModificationsApiResponse = unknown;
+export type ImportCompositeModificationsApiArg = {
+  workspaceId: string;
+  targetStep:
+    | "ESTIM_MODIFICATIONS"
+    | "ESTIM_FALLBACK_MODIFICATIONS"
+    | "LOADFLOW_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_ESTIM_MODIFICATIONS"
+    | "LOADFLOW_FALLBACK_LOADFLOW_MODIFICATIONS";
+  action: CompositeModificationAction;
+  body: CompositeModificationImport[];
+};
 export type RunFromCaseApiResponse =
   /** status 200 The snapshot refinement workflow has been started */ string;
 export type RunFromCaseApiArg = {
@@ -235,6 +261,12 @@ export type Workspace = {
   configuration?: Configuration;
 };
 export type WorkspaceCreation = {
+  name?: string;
+};
+export type CompositeModificationImport = {
+  /** GridExplore composite UUID */
+  id: string;
+  /** Name of the copy, required for INSERT and ignored for SPLIT */
   name?: string;
 };
 export type ProcessStepExecution = {
@@ -393,6 +425,10 @@ export enum ConfigurationType {
   Nominal = "NOMINAL",
   Workspace = "WORKSPACE",
 }
+export enum CompositeModificationAction {
+  Split = "SPLIT",
+  Insert = "INSERT",
+}
 export enum CaseDeletionStatus {
   None = "NONE",
   Failed = "FAILED",
@@ -482,6 +518,7 @@ export const {
   useCreateWorkspaceMutation,
   usePromoteWorkspaceMutation,
   useDeleteModificationsMutation,
+  useImportCompositeModificationsMutation,
   useRunFromCaseMutation,
   useDeleteWorkspaceMutation,
   useGetProcessExecutionQuery,

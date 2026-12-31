@@ -30,6 +30,7 @@ const config: ConfigFile = {
         'promoteWorkspace',
         'deleteModifications',
         'moveModification',
+        'importCompositeModifications',
     ],
     endpointOverrides: gatewayManagedHeaderOverrides,
 };

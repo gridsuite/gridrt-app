@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
     isDeleting: false,
     isMoving: false,
     onEdit: vi.fn(),
+    onImport: vi.fn(),
     onAdd: vi.fn(),
     snackWarning: vi.fn(),
 }));
@@ -115,6 +116,7 @@ function renderTable(
                 isFetching={false}
                 currentTargetStep={ModificationTargetStep.ESTIM_MODIFICATIONS}
                 onEdit={mocks.onEdit}
+                onImport={mocks.onImport}
                 handleNewModification={mocks.onAdd}
                 buttonAddRef={buttonAddRef}
                 workspaceId={WORKSPACE_ID}
@@ -149,6 +151,15 @@ describe('ModificationsConfigurationTable', () => {
         expect(screen.getByRole('button', { name: 'Add modification' })).toBeEnabled();
     });
 
+    it('only opens the GridExplore import when the workspace table is ready', () => {
+        const rerender = renderTable({ isFetching: true });
+        const button = screen.getByRole('button', { name: 'Import from GridExplore' });
+        expect(button).toBeDisabled();
+        rerender({ isFetching: false });
+        fireEvent.click(button);
+        expect(mocks.onImport).toHaveBeenCalledOnce();
+    });
+
     it('only allows to open the modifications without workspace', () => {
         renderTable({ workspaceId: undefined });
 
@@ -156,6 +167,7 @@ describe('ModificationsConfigurationTable', () => {
         expect(getTableProps().isRowDragDisabled).toBe(true);
         expect(getTableProps().onMoveModifications).toBeUndefined();
         expect(screen.queryByRole('button', { name: 'Add modification' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Import from GridExplore' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Delete selected modifications' })).not.toBeInTheDocument();
 
         act(() => getTableProps().handleCellClick(rows[0]));

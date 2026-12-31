@@ -16,7 +16,7 @@ import {
     SelectCellRenderer,
     SelectHeaderRenderer,
 } from '@gridsuite/commons-ui';
-import { Delete as DeleteIcon, KeyboardArrowDown } from '@mui/icons-material';
+import { Delete as DeleteIcon, FileUpload, KeyboardArrowDown } from '@mui/icons-material';
 import { Box, Button, Divider, IconButton, Stack, Tooltip } from '@mui/material';
 import { ComponentProps, RefObject, useCallback, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -69,6 +69,7 @@ type ModificationsConfigurationTableProps = {
     isFetching: boolean;
     currentTargetStep: ModificationTargetStep;
     onEdit: (modification: NetworkModificationMetadata) => void;
+    onImport: () => void;
     handleNewModification: () => void;
     buttonAddRef: RefObject<HTMLButtonElement | null>;
 };
@@ -79,6 +80,7 @@ export function ModificationsConfigurationTable({
     isFetching,
     currentTargetStep,
     onEdit,
+    onImport,
     handleNewModification,
     buttonAddRef,
 }: Readonly<ModificationsConfigurationTableProps>) {
@@ -137,6 +139,17 @@ export function ModificationsConfigurationTable({
             {isEditable && (
                 // There is a margin inside NetworkModificationsTable so we need this little margin to align with the button
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 1, mr: 1 }}>
+                    <Tooltip title={<FormattedMessage id="importComposites.fromGridExplore" />}>
+                        <Box component="span" sx={{ display: 'inline-flex' }}>
+                            <IconButton
+                                aria-label={intl.formatMessage({ id: 'importComposites.fromGridExplore' })}
+                                disabled={isActionDisabled}
+                                onClick={onImport}
+                            >
+                                <FileUpload fontSize="small" />
+                            </IconButton>
+                        </Box>
+                    </Tooltip>
                     <Divider orientation="vertical" flexItem />
                     <Tooltip title={<FormattedMessage id="ModificationConfigDeleteSelected" />}>
                         <Box component="span" sx={{ display: 'inline-flex' }}>
