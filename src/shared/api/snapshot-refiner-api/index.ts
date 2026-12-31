@@ -8,21 +8,17 @@
 export { snapshotRefinerBaseApi } from './snapshot-refiner-base-api';
 export {
     ModificationTargetStep,
-    useRunSnapshotRefinerMutation,
     useDownloadResultCaseMutation,
     useLazyGetConfigurationModificationsQuery,
     useLazyGetWorkspaceModificationsQuery,
     useCreateWorkspaceModificationMutation,
 } from './snapshot-refiner-api';
-export type {
-    CreateWorkspaceModificationApiArg,
-    RunSnapshotRefinerApiResponse,
-    RunSnapshotRefinerApiArg,
-} from './snapshot-refiner-api';
+export type { CreateWorkspaceModificationApiArg } from './snapshot-refiner-api';
 export {
     useCreateWorkspaceMutation,
     useDeleteWorkspaceMutation,
     usePromoteWorkspaceMutation,
+    useRunFromCaseMutation,
     useGetAllProcessExecutionsQuery,
     useGetProcessExecutionQuery,
     useGetProcessSummaryQuery,
@@ -36,6 +32,8 @@ export type {
     ProcessStepExecution,
     ProcessExecutionSummary,
     ProcessDiagnostic,
+    RunFromCaseApiArg,
+    RunFromCaseApiResponse,
 } from './snapshot-refiner.generated';
 export {
     CaseDeletionStatus,

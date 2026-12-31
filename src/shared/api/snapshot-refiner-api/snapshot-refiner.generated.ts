@@ -51,6 +51,17 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    runFromCase: build.mutation<RunFromCaseApiResponse, RunFromCaseApiArg>({
+      query: (queryArg) => ({
+        url: `/v1/run/cases/${queryArg.caseUuid}`,
+        method: "POST",
+        params: {
+          loadflowParametersUuid: queryArg.loadflowParametersUuid,
+          stateEstimationParametersUuid: queryArg.stateEstimationParametersUuid,
+          processType: queryArg.processType,
+        },
+      }),
+    }),
     deleteWorkspace: build.mutation<
       DeleteWorkspaceApiResponse,
       DeleteWorkspaceApiArg
@@ -145,6 +156,14 @@ export type DeleteModificationsApiArg = {
   workspaceId: string;
   /** Network modification UUIDs */
   uuids: string[];
+};
+export type RunFromCaseApiResponse =
+  /** status 200 The snapshot refinement workflow has been started */ string;
+export type RunFromCaseApiArg = {
+  caseUuid: string;
+  loadflowParametersUuid?: string;
+  stateEstimationParametersUuid?: string;
+  processType: "AUTO" | "MANUAL";
 };
 export type DeleteWorkspaceApiResponse = unknown;
 export type DeleteWorkspaceApiArg = {
@@ -463,6 +482,7 @@ export const {
   useCreateWorkspaceMutation,
   usePromoteWorkspaceMutation,
   useDeleteModificationsMutation,
+  useRunFromCaseMutation,
   useDeleteWorkspaceMutation,
   useGetProcessExecutionQuery,
   useDeleteProcessExecutionMutation,

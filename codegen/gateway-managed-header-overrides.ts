@@ -5,10 +5,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+const GATEWAY_MANAGED_HEADERS = new Set(['userId', 'roles']);
+
 export const gatewayManagedHeaderOverrides = [
     {
         pattern: /.*/,
         parameterFilter: (parameterName: string, parameterDefinition: { in: string }) =>
-            !(parameterDefinition.in === 'header' && parameterName === 'userId'),
+            !(parameterDefinition.in === 'header' && GATEWAY_MANAGED_HEADERS.has(parameterName)),
     },
 ];
