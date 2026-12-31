@@ -310,7 +310,7 @@ describe('ModificationsConfigurationTable', () => {
 
     it.each(Object.values(ModificationTargetStep))('forwards a single move for step %s', async (targetStep) => {
         renderTable({ currentTargetStep: targetStep });
-        const move = { modificationUuid: rows[0].uuid, sourceCompositeUuid: null, insertBeforeUuid: null };
+        const move = { modificationUuid: rows[0].uuid, insertBeforeUuid: null };
         act(() => getTableProps().onRowDragStart());
         const { onRowDragEnd, onMoveModifications } = getTableProps();
         await act(async () => {
