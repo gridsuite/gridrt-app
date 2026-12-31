@@ -14,6 +14,7 @@ import type { CreateWorkspaceModificationApiArg } from 'shared/api/snapshot-refi
 import { ModificationTargetStep } from 'shared/api/snapshot-refiner-api';
 import messagesEn from 'shared/translations/en/common.json';
 import messagesFr from 'shared/translations/fr/common.json';
+import { fetchNetworkModification, updateNetworkModification } from '../api/network-modification-api';
 import ModificationsConfigurationContent from '../ModificationsConfigurationContent';
 import type { ModificationsConfigurationTable } from '../ModificationsConfigurationTable';
 
@@ -22,7 +23,13 @@ const WORKSPACE_ID = 'workspace-1';
 const mocks = vi.hoisted(() => ({
     createModification: vi.fn(),
     modificationUuid: '00000000-0000-0000-0000-000000000001' as const,
-    dialogProps: null as null | { onCreate?: unknown; modificationUuid?: string; isReadOnly?: boolean },
+    dialogProps: null as null | {
+        onCreate?: unknown;
+        modificationUuid?: string;
+        isReadOnly?: boolean;
+        fetchModification?: unknown;
+        updateModification?: unknown;
+    },
     snackSuccess: vi.fn(),
 }));
 
@@ -33,12 +40,16 @@ vi.mock('@gridsuite/commons-ui', () => ({
         onCreate,
         modificationUuid,
         isReadOnly,
+        fetchModification,
+        updateModification,
     }: {
         onCreate?: unknown;
         modificationUuid?: string;
         isReadOnly?: boolean;
+        fetchModification?: unknown;
+        updateModification?: unknown;
     }) => {
-        mocks.dialogProps = { onCreate, modificationUuid, isReadOnly };
+        mocks.dialogProps = { onCreate, modificationUuid, isReadOnly, fetchModification, updateModification };
         return <div data-testid="modification-dialog" />;
     },
     ModificationType: {
@@ -186,6 +197,8 @@ describe('ModificationsConfigurationContent edition', () => {
         expect(screen.getByTestId('modification-dialog')).toBeInTheDocument();
         expect(mocks.dialogProps?.modificationUuid).toBe(mocks.modificationUuid);
         expect(mocks.dialogProps?.isReadOnly).toBe(false);
+        expect(mocks.dialogProps?.fetchModification).toBe(fetchNetworkModification);
+        expect(mocks.dialogProps?.updateModification).toBe(updateNetworkModification);
     });
 
     it('shows the modifications of the nominal configuration read-only', () => {
@@ -201,6 +214,8 @@ describe('ModificationsConfigurationContent edition', () => {
             onCreate: undefined,
             modificationUuid: mocks.modificationUuid,
             isReadOnly: true,
+            fetchModification: fetchNetworkModification,
+            updateModification: updateNetworkModification,
         });
         expect(mocks.createModification).not.toHaveBeenCalled();
     });

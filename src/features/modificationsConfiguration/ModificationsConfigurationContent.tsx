@@ -20,6 +20,7 @@ import {
     useCreateWorkspaceModificationMutation,
     type CreateWorkspaceModificationApiArg,
 } from 'shared/api/snapshot-refiner-api';
+import { fetchNetworkModification, updateNetworkModification } from './api/network-modification-api';
 import { createMenuDefinitionType } from './createMenuDefinition.type';
 import { ModificationsConfigurationTable } from './ModificationsConfigurationTable';
 
@@ -110,6 +111,8 @@ export default function ModificationsConfigurationContent({
                     onUpdated={reFetchModifications}
                     modificationUuid={selectedModification.uuid}
                     isReadOnly={!isEditable}
+                    fetchModification={fetchNetworkModification}
+                    updateModification={updateNetworkModification}
                     {...editableModificationDialogs.get(selectedModification.type)!}
                 />
             )}
@@ -128,6 +131,8 @@ export default function ModificationsConfigurationContent({
                     open={!!newModificationType}
                     onClose={handleNewModificationClose}
                     onCreate={handleCreateModification}
+                    fetchModification={fetchNetworkModification}
+                    updateModification={updateNetworkModification}
                     {...newModificationDialog}
                 />
             )}
